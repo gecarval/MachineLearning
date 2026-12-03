@@ -92,7 +92,7 @@ DMatrix DMatrix::multiplyVectorized(const DMatrix &other) const {
 DMatrix DMatrix::multiplyOptimized(const DMatrix &other) const {
 	DMatrix result(this->rows, other.cols);
 	// Use smaller block size for better cache utilization on innermost loops
-	constexpr size_t MICRO_BLOCK = 8;
+	constexpr size_t MICRO_BLOCK = BLOCK_SIZE / sizeof(this->matrix.front());
 #ifdef _OPENMP
 #pragma omp parallel for collapse(2) schedule(dynamic, 4)
 #endif

@@ -541,8 +541,7 @@ void DrawLoadingBar(int currentEpoch, int totalEpochs, int currentIndex,
 		60.0f, static_cast<float>(y + barHeight + 75),
 		static_cast<float>(GetScreenWidth() - 100),
 		static_cast<float>(GetScreenHeight() - (y + barHeight + 75) - 80)};
-	if (graph.height > 40.0f)
-		drawPredictionGraph(history, graph);
+	if (graph.height > 40.0f) drawPredictionGraph(history, graph);
 }
 
 void trainModel(Machine &machine, const int epoch) {
@@ -554,9 +553,9 @@ void trainModel(Machine &machine, const int epoch) {
 	// Randomize training data order for better training
 	std::shuffle(trainingData.begin(), trainingData.end(),
 				 std::default_random_engine(std::random_device{}()));
-	Button cancelTrainButton(GetScreenWidth() / 2.0f - 50,
-							 GetScreenHeight() - 45.0f, 100, 30, "Cancel");
-	const long	 itemCount = static_cast<long>(trainingData.size());
+	Button	   cancelTrainButton(GetScreenWidth() / 2.0f - 50,
+								 GetScreenHeight() - 45.0f, 100, 30, "Cancel");
+	const long itemCount = static_cast<long>(trainingData.size());
 	TrainHistory history;
 	// ~25 points per epoch, at least one image per point
 	history.bucketSize = std::max<long>(1, itemCount / 25);
@@ -570,7 +569,7 @@ void trainModel(Machine &machine, const int epoch) {
 		float bucketCorrect = 0.0f;
 		float bucketConfidence = 0.0f;
 		for (long i = 0; i < itemCount; ++i) {
-			double startTime = GetTime();
+			double					  startTime = GetTime();
 			const std::vector<float> &target = trainingData[i].second;
 			// Predict before learning this sample, to see how the
 			// network's guesses evolve over the epochs.
@@ -682,7 +681,7 @@ void convuluctionGallery(Machine &machine, std::vector<float> input) {
 	cnnState.canvas.clear();
 }
 
-static int epoch = 10;
+static int epoch = 1;
 
 static void handleKeyboardInput(Machine &machine) {
 	if (!IsWindowFocused()) {
@@ -877,7 +876,8 @@ int handleCNNState(Machine &machine) {
 	};
 	static constexpr Hint HINTS[] = {
 		{"Draw   ", "LMB draw  |  RMB erase  |  C clear  |  0-9 pick label"},
-		{"Model  ", "P predict  |  T train on drawing  |  R reset  |  H gallery"},
+		{"Model  ",
+		 "P predict  |  T train on drawing  |  R reset  |  H gallery"},
 		{"Files  ", "Ctrl+S save AI  |  Ctrl+L load AI  |  Ctrl+Shift+S add to "
 					"dataset  |  Ctrl+T train on dataset"},
 	};
@@ -891,8 +891,7 @@ int handleCNNState(Machine &machine) {
 	// Back button + epoch controls (with the current value right above them)
 	backButton(machine).draw();
 	const char *epochText = TextFormat("Epochs: %d", epoch);
-	DrawText(epochText,
-			 GetScreenWidth() - 115 - MeasureText(epochText, 20) / 2,
+	DrawText(epochText, GetScreenWidth() - 115 - MeasureText(epochText, 20) / 2,
 			 GetScreenHeight() - 80, 20, DARKGRAY);
 	increaseEpochsButton.draw();
 	decreaseEpochsButton.draw();

@@ -44,8 +44,8 @@ void initPoints(Machine &machine) {
 void initEngine(Machine &machine) {
 	// Window Settings
 	constexpr char		   WINDOW_TITLE[] = "Machine Learning";
-	constexpr unsigned int WINDOW_WIDTH = 800;
-	constexpr unsigned int WINDOW_HEIGHT = 600;
+	constexpr unsigned int WINDOW_WIDTH = 1280;
+	constexpr unsigned int WINDOW_HEIGHT = 720;
 	constexpr unsigned int FRAME_LIMIT = 120;
 	// Init Raylib Window
 	SetTraceLogLevel(

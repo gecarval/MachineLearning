@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <vector>
 
-static const size_t BLOCK_SIZE = 64;
+static constexpr size_t BLOCK_SIZE = 64;
 
 class DMatrix {
   protected:
@@ -54,19 +54,19 @@ class DMatrix {
 	DMatrix			   kernelMultFullPadded(const DMatrix &kernel) const;
 	DMatrix			   maxPoolingArgmax(const unsigned int	 poolSize,
 										std::vector<size_t> &argmax) const;
-	DMatrix			   maxPoolingUnpool(const std::vector<size_t> &argmax,
-										size_t prePoolRows, size_t prePoolCols) const;
-	float			   totalSum() const;
-	void			   randomize();
-	void			   randomize(size_t fanIn);
-	void			   map(float (*func)(float));
-	void			   multiply(const DMatrix &other);
-	void			   pow(const float exp);
-	void			   powneg(const float exp);
-	void			   setValue(size_t row, size_t col, float val);
-	float			   getValue(size_t row, size_t col) const;
-	size_t			   getRowLength() const;
-	size_t			   getColLength() const;
+	DMatrix maxPoolingUnpool(const std::vector<size_t> &argmax,
+							 size_t prePoolRows, size_t prePoolCols) const;
+	float	totalSum() const;
+	void	randomize();
+	void	randomize(size_t fanIn);
+	void	map(float (*func)(float));
+	void	multiply(const DMatrix &other);
+	void	pow(const float exp);
+	void	powneg(const float exp);
+	void	setValue(size_t row, size_t col, float val);
+	float	getValue(size_t row, size_t col) const;
+	size_t	getRowLength() const;
+	size_t	getColLength() const;
 	// Different multiplication implementations
 	DMatrix multiplyVectorized(const DMatrix &other) const;
 	DMatrix multiplyOptimized(const DMatrix &other) const;
