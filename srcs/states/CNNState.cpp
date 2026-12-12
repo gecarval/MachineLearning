@@ -558,7 +558,7 @@ void trainModel(Machine &machine, const int epoch) {
 	const long itemCount = static_cast<long>(trainingData.size());
 	TrainHistory history;
 	// ~25 points per epoch, at least one image per point
-	history.bucketSize = std::max<long>(1, itemCount / 25);
+	history.bucketSize = std::max<long>(1, itemCount / 600);
 	history.bucketsPerEpoch =
 		(itemCount + history.bucketSize - 1) / history.bucketSize;
 	history.totalBuckets = history.bucketsPerEpoch * epoch;
