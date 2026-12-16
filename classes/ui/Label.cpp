@@ -53,9 +53,13 @@ bool Label::update(raylib::Vector2 mouse, Focus &focus) {
 
 void Label::draw() const {
 	if (!_visible || !_getText) return;
-	const std::vector<std::string> lines = wrap(_getText());
-	float						   y = _bounds.y;
-	for (const std::string &line : lines) {
+	const std::string text = _getText();
+	if (text != _wrappedText || _lines.empty()) {
+		_lines = wrap(text);
+		_wrappedText = text;
+	}
+	float y = _bounds.y;
+	for (const std::string &line : _lines) {
 		if (y + _size > _bounds.y + _bounds.height + _lineGap) break;
 		DrawText(line.c_str(), static_cast<int>(_bounds.x), static_cast<int>(y),
 				 _size, _color);

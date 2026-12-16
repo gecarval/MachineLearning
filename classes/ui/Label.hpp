@@ -19,6 +19,9 @@ class Label : public UI {
 	Getter		  _getText;
 	raylib::Color _color;
 	int			  _size;
+	// Wrapping measures every word, so it is redone only when text changes.
+	mutable std::string				 _wrappedText;
+	mutable std::vector<std::string> _lines;
 
 	static constexpr float _lineGap = 4.0f;
 
