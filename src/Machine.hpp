@@ -5,6 +5,7 @@
 #include "CNN.hpp"
 #include "Perceptron.hpp"
 #include "Button.hpp"
+#include "Camera2D.hpp"
 #include "imgui.h"
 #include "rlImGui.h"
 #include <algorithm>
@@ -37,8 +38,8 @@ struct Resolution {
 
 struct Machine {
 	int					 state;
-	Camera2D			 camera;
-	std::vector<Vector2> points;
+	raylib::Camera2D			 camera;
+	std::vector<raylib::Vector2> points;
 	std::vector<float>	 desired;
 	Perceptron			 brain;
 	NeuralNetwork		 NN;

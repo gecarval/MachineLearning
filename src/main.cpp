@@ -56,10 +56,7 @@ void initEngine(Machine &machine) {
 	// Camera2D Settings
 	const Vector2 screenMiddle =
 		createVector2(WINDOW_WIDTH / 2.0f, WINDOW_HEIGHT / 2.0f);
-	machine.camera = (Camera2D){.offset = screenMiddle,
-								.target = screenMiddle,
-								.rotation = 0.0f,
-								.zoom = 1.0f};
+	machine.camera = raylib::Camera2D(screenMiddle, screenMiddle);
 	// Neural Network Settings (for binary classification)
 	constexpr unsigned int NN_INPUT_NODES = 2;
 	constexpr unsigned int NN_HIDDEN_NODES = 6;

@@ -7,12 +7,14 @@ static const Color		  pointColor = BLACK;
 static void inputHandler(Machine &machine) {
 	const float	  walkSpeed = 20.0f / machine.camera.zoom;
 	const float	  zoomDelta = GetMouseWheelMove() * machine.camera.zoom * 0.1f;
-	const Vector2 mousePan = GetMouseDelta() / machine.camera.zoom;
+	const raylib::Vector2 mousePan =
+		raylib::Vector2(GetMouseDelta()) / machine.camera.zoom;
 	static const float minZoom = 0.1f;
 	static const float maxZoom = 3.0f;
 
 	if (IsMouseButtonDown(MOUSE_MIDDLE_BUTTON)) {
-		machine.camera.target -= mousePan;
+		machine.camera.target =
+			raylib::Vector2(machine.camera.target) - mousePan;
 	}
 	if (IsKeyDown(KEY_W)) {
 		machine.camera.target.y -= walkSpeed;
@@ -29,7 +31,7 @@ static void inputHandler(Machine &machine) {
 	if (IsKeyDown(KEY_T)) {
 		const size_t size = machine.points.size();
 		for (size_t i = 0; i < size; i++) {
-			const Vector2 &inputArray = machine.points[i];
+			const raylib::Vector2 &inputArray = machine.points[i];
 			const int	   desired = machine.desired[i];
 			machine.brain.train(inputArray, i, desired);
 		}
@@ -61,21 +63,21 @@ static void renderImGui(Machine &machine) {
 void renderPerceptron(Machine &machine) {
 	// Constants for layout
 	static const float	 thickness = 1.5f;
-	static const Vector2 mockTest = Vector2Zero();
+	static const raylib::Vector2 mockTest;
 
 	// Position in top-right corner
-	const Vector2 perceptronOffset =
-		(Vector2){GetScreenWidth() - 250.0f, 50.0f};
-	const Vector2 perceptronCenter = (Vector2){10.0f, 10.0f} + perceptronOffset;
+	const raylib::Vector2 perceptronOffset =
+		raylib::Vector2(GetScreenWidth() - 250.0f, 50.0f);
+	const raylib::Vector2 perceptronCenter = raylib::Vector2(10.0f, 10.0f) + perceptronOffset;
 	const float	  perceptronRadius = 15.0f;
 
 	// Increased spacing for input/output lines
-	const Vector2 w0LineOffset = (Vector2){perceptronRadius * -4, 30};
-	const Vector2 w1LineOffset = (Vector2){perceptronRadius * -4, -30};
-	const Vector2 yLineOffset = (Vector2){perceptronRadius * 4, 0};
-	const Vector2 w0LinePos = perceptronCenter + w0LineOffset;
-	const Vector2 w1LinePos = perceptronCenter + w1LineOffset;
-	const Vector2 yLinePos = perceptronCenter + yLineOffset;
+	const raylib::Vector2 w0LineOffset = raylib::Vector2(perceptronRadius * -4, 30);
+	const raylib::Vector2 w1LineOffset = raylib::Vector2(perceptronRadius * -4, -30);
+	const raylib::Vector2 yLineOffset = raylib::Vector2(perceptronRadius * 4, 0);
+	const raylib::Vector2 w0LinePos = perceptronCenter + w0LineOffset;
+	const raylib::Vector2 w1LinePos = perceptronCenter + w1LineOffset;
+	const raylib::Vector2 yLinePos = perceptronCenter + yLineOffset;
 
 	// Get perceptron values
 	const float b = machine.brain.getBias();
@@ -159,7 +161,7 @@ void DrawAxis(Machine &machine) {
 
 void DrawPoints(Machine &machine) {
 	for (size_t i = 0; i < machine.points.size(); i++) {
-		const Vector2 center = machine.points[i];
+		const raylib::Vector2 center = machine.points[i];
 		const int	  desired = machine.desired[i];
 		const int	  guess = machine.brain.feedFoward(&center, 1);
 		if (desired == 1)

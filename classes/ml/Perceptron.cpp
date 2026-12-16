@@ -1,7 +1,7 @@
 #include "Perceptron.hpp"
 
 Perceptron::Perceptron()
-	: bias(BIAS), learnRate(LEARNRATE), weight(new Vector2[1]), weightLen(1) {
+	: bias(BIAS), learnRate(LEARNRATE), weight(new raylib::Vector2[1]), weightLen(1) {
 	static const float decimal = DECIMAL;
 	for (size_t i = 0; i < this->weightLen; i++) {
 		this->weight[i].x = GetRandomValue(decimal, decimal) / decimal;
@@ -11,7 +11,7 @@ Perceptron::Perceptron()
 }
 
 Perceptron::Perceptron(const size_t weightLen)
-	: bias(BIAS), learnRate(LEARNRATE), weight(new Vector2[weightLen]),
+	: bias(BIAS), learnRate(LEARNRATE), weight(new raylib::Vector2[weightLen]),
 	  weightLen(weightLen) {
 	static const float decimal = DECIMAL;
 	for (size_t i = 0; i < this->weightLen; i++) {
@@ -22,7 +22,7 @@ Perceptron::Perceptron(const size_t weightLen)
 }
 
 Perceptron::Perceptron(const size_t weightLen, const float newBias)
-	: bias(newBias), learnRate(LEARNRATE), weight(new Vector2[weightLen]),
+	: bias(newBias), learnRate(LEARNRATE), weight(new raylib::Vector2[weightLen]),
 	  weightLen(1) {
 	static const float decimal = DECIMAL;
 	for (size_t i = 0; i < this->weightLen; i++) {
@@ -34,7 +34,7 @@ Perceptron::Perceptron(const size_t weightLen, const float newBias)
 
 Perceptron::Perceptron(const size_t weightLen, const float newBias,
 					   const float newLearnRate)
-	: bias(newBias), learnRate(newLearnRate), weight(new Vector2[weightLen]),
+	: bias(newBias), learnRate(newLearnRate), weight(new raylib::Vector2[weightLen]),
 	  weightLen(1) {
 	static const float decimal = DECIMAL;
 	for (size_t i = 0; i < this->weightLen; i++) {
@@ -61,15 +61,15 @@ Perceptron &Perceptron::operator=(const Perceptron &other) {
 		this->weightLen = other.weightLen;
 		const size_t len = other.weightLen;
 		delete[] this->weight;
-		this->weight = new Vector2[len];
+		this->weight = new raylib::Vector2[len];
 		for (size_t i = 0; i < len; i++) this->weight[i] = other.weight[i];
 	}
 	return (*this);
 }
 
-float Perceptron::feedFoward(const Vector2 *inputArray,
+float Perceptron::feedFoward(const raylib::Vector2 *inputArray,
 							 const size_t	len) const {
-	Vector2 vecsum = Vector2Zero();
+	raylib::Vector2 vecsum;
 	for (size_t i = 0; i < len; i++) vecsum += inputArray[i] * this->weight[i];
 	const float wbias = this->bias * this->biasWeight;
 	const float sum = vecsum.x + vecsum.y + wbias;
@@ -85,7 +85,7 @@ float Perceptron::activate(const float sum) const {
 	return (value);
 }
 
-void Perceptron::train(const Vector2 &input, const size_t index,
+void Perceptron::train(const raylib::Vector2 &input, const size_t index,
 					   const float desired) {
 	const size_t len = 1;
 	const float	 guess = this->feedFoward(&input, len);
@@ -109,14 +109,14 @@ float Perceptron::getWeightedX1(const float	 x1,
 	return (x1 * this->weight[weightIndex].y);
 }
 
-void Perceptron::setWeightAt(const Vector2 &newWeight, const size_t index) {
+void Perceptron::setWeightAt(const raylib::Vector2 &newWeight, const size_t index) {
 	if (index >= this->weightLen)
 		this->weight[this->weightLen - 1] = newWeight;
 	else
 		this->weight[index] = newWeight;
 }
 
-const Vector2 &Perceptron::getWeightAt(const size_t index) const {
+const raylib::Vector2 &Perceptron::getWeightAt(const size_t index) const {
 	if (index >= this->weightLen) return (this->weight[this->weightLen - 1]);
 	return (this->weight[index]);
 }

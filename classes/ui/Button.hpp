@@ -1,8 +1,8 @@
 #ifndef BUTTON_H
 #define BUTTON_H
 
+#include "Vector2.hpp"
 #include "raylib.h"
-#include "raymath.h"
 #include <functional>
 #include <string>
 

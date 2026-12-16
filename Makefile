@@ -20,7 +20,7 @@ DEBUG := valgrind --leak-check=full --show-leak-kinds=all \
 
 # Directories
 SRC_DIR := src
-LIB_DIR := includes/raylib
+LIB_DIR := lib
 ML_DIR := classes/ml
 UI_DIR := classes/ui
 INCLUDE_DIR := include
@@ -55,7 +55,6 @@ INC_FLAGS := -I$(SRC_DIR) \
              -I$(ML_DIR) \
              -I$(UI_DIR) \
              -I$(INCLUDE_DIR) \
-             -I$(LIB_DIR) \
              -I$(IMGUI_DIR) \
              -I$(IMGUI_DIR)/extras
 
