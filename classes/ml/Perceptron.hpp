@@ -1,8 +1,8 @@
 #ifndef PERCEPTRON_HPP
 #define PERCEPTRON_HPP
 
-#include "../includes/raylib/raylib.h"
-#include "../includes/raylib/raymath.h"
+#include "raylib.h"
+#include "raymath.h"
 #include <cstddef>
 
 #ifndef BIAS

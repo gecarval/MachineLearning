@@ -1,4 +1,4 @@
-#include "../../includes/Machine.hpp"
+#include "Machine.hpp"
 
 // Neural Network Image Grid Map
 static RenderTexture2D tmp;

@@ -1,4 +1,4 @@
-#include "../includes/Machine.hpp"
+#include "Machine.hpp"
 
 // Line Settings
 static const Line initialLine = {500.0f, 0.5f, -200.0f};

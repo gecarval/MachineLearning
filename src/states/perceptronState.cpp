@@ -1,4 +1,4 @@
-#include "../../includes/Machine.hpp"
+#include "Machine.hpp"
 
 // Points Draw Settings
 static const unsigned int pointRadius = 5;

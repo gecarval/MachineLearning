@@ -1,4 +1,4 @@
-#include "../../includes/Machine.hpp"
+#include "Machine.hpp"
 
 void renderSettings(Machine &mch) {
 	// Available resolutions

@@ -1,0 +1,12 @@
+-xc++
+-std=c++20
+-Wall
+-Wextra
+-Werror
+-Isrc
+-Iclasses/ml
+-Iclasses/ui
+-Iinclude
+-Iincludes/raylib
+-Iincludes/imgui
+-Iincludes/imgui/extras

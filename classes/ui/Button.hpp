@@ -1,8 +1,8 @@
 #ifndef BUTTON_H
 #define BUTTON_H
 
-#include "../../includes/raylib/raylib.h"
-#include "../../includes/raylib/raymath.h"
+#include "raylib.h"
+#include "raymath.h"
 #include <functional>
 #include <string>
 

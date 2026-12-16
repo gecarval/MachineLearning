@@ -6,3 +6,4 @@ machinelearn
 NeuralNetwork.json
 ConvNeuralNetwork.json
 traindata
+**/*.d

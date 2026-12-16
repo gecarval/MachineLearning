@@ -2,11 +2,11 @@
 #define MACHINE_HPP
 
 // INCLUDES
-#include "../classes/CNN.hpp"
-#include "../classes/Perceptron.hpp"
-#include "../classes/ui/Button.hpp"
-#include "./imgui/imgui.h"
-#include "imgui/rlImGui.h"
+#include "CNN.hpp"
+#include "Perceptron.hpp"
+#include "Button.hpp"
+#include "imgui.h"
+#include "rlImGui.h"
 #include <algorithm>
 #include <chrono>
 #include <cstddef>

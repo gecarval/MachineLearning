@@ -1,4 +1,4 @@
-#include "../../includes/Machine.hpp"
+#include "Machine.hpp"
 
 // Canvas configuration
 namespace CanvasConfig {
