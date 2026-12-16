@@ -1,13 +1,16 @@
 #include "Checkbox.hpp"
 #include "Dropdown.hpp"
 #include "FlexBox.hpp"
+#include "Label.hpp"
 #include "Machine.hpp"
 
 #include <vector>
 
 constexpr raylib::Vector2 BUTTON_SIZE(200.0f, 50.0f);
+constexpr raylib::Vector2 MODE_BUTTON_SIZE(300.0f, 44.0f);
 constexpr float			  BUTTON_SPACING = 10.0f;
 constexpr float			  MENU_PADDING = 0.0f;
+constexpr float			  TITLE_BOTTOM = 130.0f; // menus start below this
 
 // Available resolutions
 static const std::vector<Resolution> RESOLUTIONS = {{1920, 1080}, {1600, 900},
@@ -30,17 +33,22 @@ static std::size_t currentResolution() {
 	return (4);
 }
 
-// Keeps an untitled (so not draggable) box centred under the title.
+// Keeps an untitled (so not draggable) box centred, but never over the title.
 static void centre(FlexBox &box) {
 	const raylib::Vector2 size = box.getSize();
-	box.setPosition(raylib::Vector2((GetScreenWidth() - size.x) / 2.0f,
-									(GetScreenHeight() - size.y) / 2.0f));
+	const float y = std::max(TITLE_BOTTOM, (GetScreenHeight() - size.y) / 2.0f);
+	box.setPosition(raylib::Vector2((GetScreenWidth() - size.x) / 2.0f, y));
 }
 
-static void drawTitle(const char *title) {
-	const int fontSize = GetScreenWidth() / 20;
-	const int width = MeasureText(title, fontSize);
-	DrawText(title, (GetScreenWidth() - width) / 2, 20, fontSize, DARKGREEN);
+static void drawCentred(const char *text, int y, int fontSize, Color color) {
+	const int width = MeasureText(text, fontSize);
+	DrawText(text, (GetScreenWidth() - width) / 2, y, fontSize, color);
+}
+
+static void drawTitle(const char *title, const char *subtitle = nullptr) {
+	const int fontSize = std::min(64, GetScreenWidth() / 20);
+	drawCentred(title, 20, fontSize, DARKGREEN);
+	if (subtitle) drawCentred(subtitle, 30 + fontSize, 20, DARKGRAY);
 }
 
 // Titled so it has a dark background: labels are light text.
@@ -71,7 +79,7 @@ static FlexBox &settingsMenu(Machine &mch) {
 }
 
 int handleSettingState(Machine &machine) {
-	SetExitKey(KEY_ESCAPE);
+	if (IsKeyPressed(KEY_ESCAPE)) return (STATE::MENU::MAIN);
 	static PanelAnchor anchor;
 	FlexBox			  &menu = settingsMenu(machine);
 	anchor.apply(menu, [](raylib::Vector2 size) {
@@ -90,32 +98,45 @@ int handleSettingState(Machine &machine) {
 	return (machine.state);
 }
 
+// One button per model, each with a line saying what it shows.
+static void addMode(FlexBox &menu, const char *name, const char *about,
+					const std::function<void()> &open) {
+	menu.add<Button>(name, open, MODE_BUTTON_SIZE);
+	menu.add<Label>(about, MODE_BUTTON_SIZE.x, DARKGRAY);
+}
+
 static FlexBox &mainMenu(Machine &mch) {
 	static FlexBox menu("", raylib::Vector2(), FlexBox::Direction::Column,
 						MENU_PADDING, BUTTON_SPACING);
 	static bool	   built = false;
 	if (!built) {
-		menu.add<Button>(
-			"Perceptron", [&mch]() { mch.state = STATE::GAME::PERCEPTRON; },
-			BUTTON_SIZE);
-		menu.add<Button>(
-			"Neural Network",
-			[&mch]() { mch.state = STATE::GAME::NEURALNETWORK; }, BUTTON_SIZE);
-		menu.add<Button>(
-			"Conv Neural Network", [&mch]() { mch.state = STATE::GAME::CNN; },
-			BUTTON_SIZE);
-		menu.add<Button>(
+		addMode(menu, "1. Perceptron",
+				"One artificial neuron learns to split points with a line.",
+				[&mch]() { mch.state = STATE::GAME::PERCEPTRON; });
+		addMode(menu, "2. Neural Network",
+				"Click points of two colours; layers of neurons learn any "
+				"shape that separates them.",
+				[&mch]() { mch.state = STATE::GAME::NEURALNETWORK; });
+		addMode(menu, "3. Digit Recognition (CNN)",
+				"Draw a digit and a convolutional network guesses it.",
+				[&mch]() { mch.state = STATE::GAME::CNN; });
+		const float half = (MODE_BUTTON_SIZE.x - BUTTON_SPACING) / 2.0f;
+		FlexBox	   &row = menu.add<FlexBox>("", raylib::Vector2(),
+											FlexBox::Direction::Row, 0.0f,
+											BUTTON_SPACING);
+		row.add<Button>(
 			"Settings", [&mch]() { mch.state = STATE::MENU::SETTING; },
-			BUTTON_SIZE);
-		menu.add<Button>(
-			"Exit", [&mch]() { mch.running = false; }, BUTTON_SIZE);
+			raylib::Vector2(half, 36));
+		row.add<Button>(
+			"Exit", [&mch]() { mch.running = false; },
+			raylib::Vector2(half, 36));
+		menu.layout();
 		built = true;
 	}
 	return (menu);
 }
 
 int handleMainState(Machine &machine) {
-	SetExitKey(KEY_ESCAPE);
 	if (IsKeyPressed(KEY_SPACE)) return (STATE::GAME::PERCEPTRON);
 	if (IsKeyPressed(KEY_ENTER)) return (STATE::GAME::NEURALNETWORK);
 	FlexBox &menu = mainMenu(machine);
@@ -124,8 +145,12 @@ int handleMainState(Machine &machine) {
 
 	BeginDrawing();
 	ClearBackground(RAYWHITE);
-	drawTitle("MAIN MENU");
+	drawTitle("MACHINE LEARNING", "Built from scratch. Pick a model and watch "
+								  "it learn.");
 	menu.draw();
+	drawCentred("Shortcuts: Space opens the Perceptron, Enter the Neural "
+				"Network. Esc goes back from any screen.",
+				GetScreenHeight() - 30, 14, GRAY);
 	DrawFPS(drawFpsPos.x, drawFpsPos.y);
 	EndDrawing();
 	return (machine.state);
