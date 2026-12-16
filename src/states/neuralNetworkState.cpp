@@ -1,4 +1,10 @@
+#include "Checkbox.hpp"
+#include "Dropdown.hpp"
+#include "FlexBox.hpp"
+#include "Label.hpp"
 #include "Machine.hpp"
+
+#include <cmath>
 
 // Neural Network Image Grid Map
 static RenderTexture2D tmp;
@@ -41,49 +47,99 @@ static void onMouseClick(const unsigned int buttonCode) {
 	}
 }
 
+static const char *SAVE_FILE = "NeuralNetwork.json";
+
+// Learning rates offered in the panel; Up/Down step through the same range.
+static const std::vector<float> LEARN_RATES = {0.000001f, 0.00001f, 0.0001f,
+											   0.001f,	  0.01f,	0.1f,
+											   1.0f};
+
+static std::vector<std::string> learnRateNames() {
+	std::vector<std::string> names;
+	for (float rate : LEARN_RATES) names.push_back(TextFormat("%g", rate));
+	return (names);
+}
+
+// Index of the offered rate closest (on a log scale) to the current one.
+static std::size_t learnRateIndex(const Machine &machine) {
+	const float current = std::log10(machine.NN.getLearnRate());
+	std::size_t best = 0;
+	for (std::size_t i = 1; i < LEARN_RATES.size(); i++)
+		if (std::abs(std::log10(LEARN_RATES[i]) - current) <
+			std::abs(std::log10(LEARN_RATES[best]) - current))
+			best = i;
+	return (best);
+}
+
+static void setLearnRate(Machine &machine, std::size_t index) {
+	machine.NN.setLearnRate(LEARN_RATES[index]);
+	notify(machine, TextFormat("Learning rate: %g", LEARN_RATES[index]));
+}
+
+// Pauses training (the panel's "Train" checkbox).
+static bool training = true;
+
+static void undoPoint(Machine &machine) {
+	if (trainData.empty()) return notify(machine, "No points to undo");
+	trainData.pop_back();
+	trainResult.pop_back();
+}
+
+static void clearPoints(Machine &machine) {
+	trainData.clear();
+	trainResult.clear();
+	notify(machine, "All points removed");
+}
+
+static void resetNetwork(Machine &machine) {
+	const float ln = machine.NN.getLearnRate();
+	machine.NN = NeuralNetwork(machine.NN.getNumberOfInputsNodes(),
+							   machine.NN.getNumberOfHiddenNodes(),
+							   machine.NN.getNumberOfOutputsNodes(),
+							   machine.NN.getHiddenLayerLength());
+	machine.NN.setLearnRate(ln);
+	machine.NN.setHiddenLayerActivation(LeakyReLU, DLeakyReLU);
+	machine.NN.setOutputLayerActivation(Sigmoid, DSigmoid);
+	notify(machine, "Network reset to random weights");
+}
+
+static void saveNetwork(Machine &machine) {
+	try {
+		NeuralNetwork::serialize(machine.NN, SAVE_FILE);
+		notify(machine, TextFormat("Network saved to %s", SAVE_FILE));
+	} catch (const std::exception &error) {
+		notify(machine, TextFormat("Save failed: %s", error.what()), true);
+	}
+}
+
+static void loadNetwork(Machine &machine) {
+	if (!std::filesystem::exists(SAVE_FILE))
+		return notify(machine,
+					  TextFormat("No saved network yet (%s): press Save first",
+								 SAVE_FILE),
+					  true);
+	try {
+		machine.NN = NeuralNetwork::deserialize(SAVE_FILE);
+		notify(machine, TextFormat("Network loaded from %s", SAVE_FILE));
+	} catch (const std::exception &error) {
+		notify(machine, TextFormat("Load failed: %s", error.what()), true);
+	}
+}
+
 static void inputHandler(Machine &machine, bool mouseOverUI) {
 	if (!IsWindowFocused() || isTyping(machine)) {
 		return;
 	}
-	if (IsKeyDown(KEY_LEFT_CONTROL)) {
-		if (IsKeyPressed(KEY_Z)) {
-			if (!trainData.empty() && !trainResult.empty()) {
-				trainData.pop_back();
-				trainResult.pop_back();
-			}
-		}
-	}
-	if (IsKeyPressed(KEY_UP)) {
-		machine.NN.setLearnRate(machine.NN.getLearnRate() * 10.0f);
-	}
-	if (IsKeyPressed(KEY_DOWN)) {
-		machine.NN.setLearnRate(machine.NN.getLearnRate() / 10.0f);
-	}
-	if (IsKeyPressed(KEY_R)) {
-		const float ln = machine.NN.getLearnRate();
-		machine.NN = NeuralNetwork(machine.NN.getNumberOfInputsNodes(),
-								   machine.NN.getNumberOfHiddenNodes(),
-								   machine.NN.getNumberOfOutputsNodes(),
-								   machine.NN.getHiddenLayerLength());
-		machine.NN.setLearnRate(ln);
-		machine.NN.setHiddenLayerActivation(LeakyReLU, DLeakyReLU);
-		machine.NN.setOutputLayerActivation(Sigmoid, DSigmoid);
-	}
-	if (IsKeyPressed(KEY_D)) {
-		trainData.clear();
-		trainResult.clear();
-	}
-	if (IsKeyPressed(KEY_S)) {
-		NeuralNetwork::serialize(machine.NN, "NeuralNetwork.json");
-	}
-	if (IsKeyPressed(KEY_L)) {
-		try {
-			machine.NN = NeuralNetwork::deserialize("NeuralNetwork.json");
-		} catch (const std::exception &error) {
-			std::cerr << "[WARNING]" << std::endl;
-			std::cerr << error.what() << std::endl;
-		}
-	}
+	if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_Z)) undoPoint(machine);
+	if (IsKeyPressed(KEY_UP))
+		setLearnRate(machine, std::min(learnRateIndex(machine) + 1,
+									   LEARN_RATES.size() - 1));
+	if (IsKeyPressed(KEY_DOWN) && learnRateIndex(machine) > 0)
+		setLearnRate(machine, learnRateIndex(machine) - 1);
+	if (IsKeyPressed(KEY_R)) resetNetwork(machine);
+	if (IsKeyPressed(KEY_D)) clearPoints(machine);
+	if (IsKeyPressed(KEY_S)) saveNetwork(machine);
+	if (IsKeyPressed(KEY_L)) loadNetwork(machine);
 	if (mouseOverUI) return;
 	if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
 		onMouseClick(MOUSE_BUTTON_LEFT);
@@ -91,6 +147,79 @@ static void inputHandler(Machine &machine, bool mouseOverUI) {
 	if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
 		onMouseClick(MOUSE_BUTTON_RIGHT);
 	}
+}
+
+static std::string pointsText() {
+	std::size_t red = 0;
+	for (const std::vector<float> &result : trainResult)
+		if (result[0] > 0.0f) red++;
+	if (trainData.empty()) return "No points yet: click the square";
+	return TextFormat("Points: %zu red, %zu green", red, trainData.size() - red);
+}
+
+static FlexBox &helpPanel() {
+	static FlexBox panel("How to use", raylib::Vector2());
+	static bool	   built = false;
+	if (!built) {
+		fillHelpPanel(
+			panel,
+			{"Left-click the square at the bottom left to add a red point "
+			 "(answer 1); right-click adds a green one (answer 0).",
+			 "The network trains on your points all the time. The square's "
+			 "shading is its answer for every spot: white means red, black "
+			 "means green. The 3D view shows the same answer as a surface.",
+			 "Unlike the perceptron it can learn curved borders: try a red "
+			 "cluster surrounded by green points.",
+			 "Learning too slowly? Raise the learning rate. Jumping around? "
+			 "Lower it."});
+		built = true;
+	}
+	return (panel);
+}
+
+static FlexBox &controlPanel(Machine &machine) {
+	constexpr float			  width = 240.0f;
+	constexpr raylib::Vector2 buttonSize(width, 26.0f);
+	static FlexBox panel("Neural Network", raylib::Vector2(), FlexBox::Direction::Column,
+						 8.0f, 6.0f);
+	static bool	   built = false;
+	if (!built) {
+		panel.add<Label>([] { return pointsText(); }, width);
+		panel.add<Checkbox>(
+			"Train", [] { return training; },
+			[](bool value) { training = value; }, raylib::Vector2(width, 22));
+		panel.add<Dropdown>(
+			"Learning rate (Up / Down)", learnRateNames(),
+			[&machine] { return learnRateIndex(machine); },
+			[&machine](std::size_t index) { setLearnRate(machine, index); },
+			raylib::Vector2(width, 44));
+		FlexBox &edit = panel.add<FlexBox>(
+			"", raylib::Vector2(), FlexBox::Direction::Row, 0.0f, 6.0f);
+		const raylib::Vector2 half((width - 6.0f) / 2.0f, buttonSize.y);
+		edit.add<Button>(
+			"Undo (Ctrl+Z)", [&machine] { undoPoint(machine); }, half);
+		edit.add<Button>(
+			"Clear (D)", [&machine] { clearPoints(machine); }, half);
+		edit.layout();
+		panel.add<Button>(
+			"Reset weights (R)", [&machine] { resetNetwork(machine); },
+			buttonSize);
+		FlexBox &files = panel.add<FlexBox>(
+			"", raylib::Vector2(), FlexBox::Direction::Row, 0.0f, 6.0f);
+		files.add<Button>("Save (S)", [&machine] { saveNetwork(machine); },
+						  half);
+		files.add<Button>("Load (L)", [&machine] { loadNetwork(machine); },
+						  half);
+		files.layout();
+		panel.add<Label>("Diagram: green lines are positive weights, red "
+						 "negative; yellow numbers are biases.",
+						 width);
+		panel.add<Button>(
+			"Help", [] { helpPanel().setVisible(true); }, buttonSize);
+		panel.layout();
+		built = true;
+	}
+	return (panel);
 }
 
 void DrawNeuralNetwork(const NeuralNetwork &nn, float screenWidth,
@@ -235,7 +364,7 @@ void renderMap(Machine &machine) {
 	EndTextureMode();
 }
 
-void renderPoints(Machine &machine) {
+void renderPoints(void) {
 	const Vector2 padding = {0, (GetScreenHeight() / 2.0f)};
 	const Vector2 paddingEnd =
 		(Vector2){padding.x + (tmp.texture.width * imageScale),
@@ -271,8 +400,6 @@ void renderPoints(Machine &machine) {
 			DrawCircleV(center, radius, color2);
 		}
 	}
-	DrawText(TextFormat("learnRate: %5.10f", machine.NN.getLearnRate()), 20, 50,
-			 10, WHITE);
 	UnloadImage(mapImage);
 	UnloadModel(mapModel);
 }
@@ -280,11 +407,25 @@ void renderPoints(Machine &machine) {
 int handleNeuralNetworkState(Machine &machine) {
 	if (!isTyping(machine) && IsKeyPressed(KEY_ESCAPE))
 		return (STATE::MENU::MAIN);
-	Button	  &back = backButton(machine);
-	const bool mouseOverUI = back.update(GetMousePosition(), machine.focus);
+	FlexBox			  &panel = controlPanel(machine);
+	FlexBox			  &help = helpPanel();
+	static PanelAnchor panelAnchor;
+	static PanelAnchor helpAnchor;
+	panelAnchor.apply(panel, [](raylib::Vector2 size) {
+		return raylib::Vector2(GetScreenWidth() - size.x - 10.0f,
+							   GetScreenHeight() - size.y - 10.0f);
+	});
+	helpAnchor.apply(help, [](raylib::Vector2 size) {
+		return raylib::Vector2(GetScreenWidth() - size.x - 10.0f, 52.0f);
+	});
+	Button				 &back = backButton(machine);
+	const raylib::Vector2 mouse = GetMousePosition();
+	bool				  mouseOverUI = back.update(mouse, machine.focus);
+	if (help.update(mouse, machine.focus)) mouseOverUI = true;
+	if (panel.update(mouse, machine.focus)) mouseOverUI = true;
 	inputHandler(machine, mouseOverUI);
 	static const int trainLoop = 100;
-	if (!trainData.empty()) {
+	if (training && !trainData.empty()) {
 		for (int i = 0; i < trainLoop; i++) {
 			trainMachineNeuralNetwork(machine);
 		}
@@ -293,9 +434,20 @@ int handleNeuralNetworkState(Machine &machine) {
 	renderMap(machine);
 	BeginDrawing();
 	ClearBackground(BLACK);
-	renderPoints(machine);
+	renderPoints();
 	DrawNeuralNetwork(machine.NN, GetScreenWidth(), GetScreenHeight() / 2.0f);
+	// Caption on the clickable square, the one place input goes.
+	const char *caption = "Click: left = red, right = green";
+	const int	captionX = 6;
+	const int	captionY = GetScreenHeight() / 2 + 6;
+	DrawRectangle(captionX - 4, captionY - 3, MeasureText(caption, 14) + 8, 20,
+				  Fade(BLACK, 0.7f));
+	DrawText(caption, captionX, captionY, 14, WHITE);
+	panel.draw();
+	panel.drawOverlay();
+	help.draw();
 	back.draw();
+	drawNotice(machine);
 	DrawFPS(drawFpsPos.x, drawFpsPos.y);
 	EndDrawing();
 	return (machine.state);
