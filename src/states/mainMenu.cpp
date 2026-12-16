@@ -120,6 +120,10 @@ static FlexBox &mainMenu(Machine &mch) {
 		addMode(menu, "3. Digit Recognition (CNN)",
 				"Draw a digit and a convolutional network guesses it.",
 				[&mch]() { mch.state = STATE::GAME::CNN; });
+		addMode(menu, "4. Free Training (your photos)",
+				"Train a CNN on any photos, one folder per class. Starts "
+				"with cats and dogs.",
+				[&mch]() { mch.state = STATE::GAME::FREETRAINING; });
 		const float half = (MODE_BUTTON_SIZE.x - BUTTON_SPACING) / 2.0f;
 		FlexBox	   &row =
 			menu.add<FlexBox>("", raylib::Vector2(), FlexBox::Direction::Row,

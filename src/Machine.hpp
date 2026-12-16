@@ -25,7 +25,7 @@ struct Line {
 
 struct STATE {
 	enum MENU { MAIN, SETTING };
-	enum GAME { PERCEPTRON = 2, NEURALNETWORK, CNN };
+	enum GAME { PERCEPTRON = 2, NEURALNETWORK, CNN, FREETRAINING };
 };
 
 struct Resolution {
@@ -91,5 +91,6 @@ int		handlePerceptronState(Machine &machine);
 int		handleNeuralNetworkState(Machine &machine);
 int		handleMenuState(Machine &machine);
 int		handleCNNState(Machine &machine);
+int		handleFreeTrainingState(Machine &machine);
 
 #endif
