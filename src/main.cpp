@@ -1,3 +1,4 @@
+#include "Label.hpp"
 #include "Machine.hpp"
 #include "Window.hpp"
 
@@ -23,6 +24,44 @@ Button &backButton(Machine &machine) {
 // True while a slider value is being typed: keyboard shortcuts must wait.
 bool isTyping(const Machine &machine) {
 	return (machine.focus.isKeyboardCaptured());
+}
+
+// Feedback for an action (saved, loaded, failed...), shown for a few seconds
+// by drawNotice() and also written to the log.
+void notify(Machine &machine, const std::string &text, bool error) {
+	constexpr double duration = 4.0;
+	machine.notice = Notice{text, error, GetTime() + duration};
+	TraceLog(error ? LOG_WARNING : LOG_INFO, "%s", text.c_str());
+}
+
+void drawNotice(const Machine &machine) {
+	const Notice &notice = machine.notice;
+	if (GetTime() >= notice.until) return;
+	constexpr int	fontSize = 18;
+	constexpr float padding = 12.0f;
+	const float		fade =
+		static_cast<float>(std::min(1.0, (notice.until - GetTime()) / 0.5));
+	const float				width = MeasureText(notice.text.c_str(), fontSize);
+	const raylib::Rectangle box((GetScreenWidth() - width) / 2.0f - padding,
+								GetScreenHeight() - 64.0f - padding,
+								width + 2 * padding, fontSize + 2 * padding);
+	const raylib::Color		background = notice.error
+											 ? raylib::Color(150, 40, 40, 235)
+											 : raylib::Color(30, 30, 38, 235);
+	DrawRectangleRounded(box, 0.3f, 8, Fade(background, fade));
+	DrawText(notice.text.c_str(), static_cast<int>(box.x + padding),
+			 static_cast<int>(box.y + padding), fontSize, Fade(WHITE, fade));
+}
+
+// Fills a titled "How to use" panel: paragraphs, then a "Got it" button that
+// hides it. Screens show it on the first visit and from their Help button.
+void fillHelpPanel(FlexBox &panel, const std::vector<std::string> &paragraphs) {
+	constexpr float width = 320.0f;
+	for (const std::string &paragraph : paragraphs)
+		panel.add<Label>(paragraph, width);
+	panel.add<Button>(
+		"Got it", [&panel] { panel.setVisible(false); },
+		raylib::Vector2(width, 28));
 }
 
 // Label every point as above (1) or below (-1) the target line.
@@ -105,7 +144,8 @@ void initEngine(Machine &machine) {
 }
 
 void updateState(Machine &machine) {
-	SetExitKey(KEY_ESCAPE);
+	// Esc means "back" on every screen; only Exit or the window closes the app.
+	SetExitKey(KEY_NULL);
 	switch (machine.state) {
 		case STATE::MENU::MAIN:
 		case STATE::MENU::SETTING:
@@ -144,8 +184,10 @@ int main(void) {
 	SetRandomSeed(seed);
 	// Initialize and run. The window is declared first so it closes last.
 	SetTraceLogLevel(LOG_WARNING);
-	raylib::Window window(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE);
+	raylib::Window window(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE,
+						  FLAG_WINDOW_RESIZABLE);
 	window.SetTargetFPS(FRAME_LIMIT);
+	SetWindowMinSize(800, 600); // smallest entry in Settings
 	Machine machine;
 	initEngine(machine);
 	while (machine.running && !window.ShouldClose()) {

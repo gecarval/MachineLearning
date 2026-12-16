@@ -482,12 +482,13 @@ nlohmann::json NeuralNetwork::serialize(const NeuralNetwork &nn,
 	return j;
 }
 
-NeuralNetwork NeuralNetwork::deserialize(const std::string &filename) noexcept {
+// Throws std::runtime_error if the file can't be opened and
+// nlohmann::json::exception if it is not a valid saved network, so a failed
+// load never replaces the network in use.
+NeuralNetwork NeuralNetwork::deserialize(const std::string &filename) {
 	std::ifstream in(filename);
-	if (!in.is_open()) {
-		std::cerr << "[NeuralNetwork] Could not read: " << filename << '\n';
-		return NeuralNetwork();
-	}
+	if (!in.is_open())
+		throw std::runtime_error("cannot open '" + filename + "'");
 
 	nlohmann::json j;
 	in >> j;

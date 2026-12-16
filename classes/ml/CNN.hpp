@@ -202,7 +202,7 @@ class ConvNeuralNetwork {
 
 	static nlohmann::json	 serialize(const ConvNeuralNetwork &cnn,
 									   const std::string	   &filename) noexcept;
-	static ConvNeuralNetwork deserialize(const std::string &filename) noexcept;
+	static ConvNeuralNetwork deserialize(const std::string &filename);
 	static NeuralNetwork	 classifierFromJson(const nlohmann::json &j);
 };
 

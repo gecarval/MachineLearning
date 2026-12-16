@@ -83,9 +83,10 @@ A headless check uses the same CNN configuration as the app: 8 filters of 5×5, 
 
 ## 🎮 Controls
 
-Open a mode from the main menu with its button. `Space` opens the Perceptron and `Enter` opens the Neural Network. `Esc` returns to the menu (while you type a value in a slider, `Esc` cancels the typing instead). **Settings** has the window resolution and fullscreen.
+Pick a model from the main menu; each one explains itself on screen. Every screen opens with a **How to use** panel (reopen it with **Help**), every action is a button in the screen's panel, and each button shows its keyboard shortcut. A short message at the bottom confirms what happened (saved, loaded, trained...) or says what went wrong.
 
-Panels with a title bar can be dragged by it and scaled with the grip in their bottom-right corner. Click a slider's number to type an exact value; `Enter` applies it.
+- `Esc` goes back to the menu (while you type in a slider, it cancels the typing). `Space` / `Enter` on the menu open the Perceptron / Neural Network. **Settings** has the window resolution and fullscreen; the window can also be resized.
+- Panels can be dragged by their title bar and scaled with the grip in their bottom-right corner. Click a slider's number to type an exact value; `Enter` applies it.
 
 <table>
 <tr><th>🔷 CNN: digit recognition</th><th>🔸 Neural Network</th></tr>
@@ -95,37 +96,39 @@ Panels with a title bar can be dragged by it and scaled with the grip in their b
 |---|---|
 | `LMB` drag | Draw |
 | `RMB` drag | Erase |
-| `0`–`9` | Choose the training label |
-| `C` | Clear the canvas |
-| `P` | Predict (centres the digit first) |
-| `T` | Train on the drawing (centres first) |
+| **Live prediction** | Guesses update as you draw (on by default) |
+| `P` / `C` | Predict / clear the canvas |
+| `0`–`9` or **Correct answer** | The digit you are teaching |
+| `T` | Train on the drawing |
+| `Ctrl+Shift+S` | Add the drawing to `traindata/` |
+| **Epochs**, `Ctrl+T` | Train on `traindata/` |
+| `Ctrl+S` / `Ctrl+L` | Save / load the model |
 | `R` | Reset the network |
 | `H` | Filter gallery (arrow keys to browse) |
-| `Ctrl+S` / `Ctrl+L` | Save / load the model |
-| `Ctrl+Shift+S` | Add the drawing to `traindata/` |
-| `Ctrl+T` | Train on `traindata/` |
-| **Training** panel | Epochs slider (1–100) for `Ctrl+T` |
+
+The drawing is centred like MNIST digits before the network sees it, on a copy: it never moves under the pen.
 
 </td><td valign="top">
 
 | Input | Action |
 |---|---|
-| `LMB` | Red point (class 0) |
-| `RMB` | Green point (class 1) |
-| `Ctrl+Z` | Undo the last point |
-| `D` | Delete all points |
-| `S` / `L` | Save / load JSON |
+| `LMB` on the square | Red point (answer 1) |
+| `RMB` on the square | Green point (answer 0) |
+| **Train** | Pause / resume training |
+| `↑` / `↓` or **Learning rate** | Raise / lower the learning rate |
+| `Ctrl+Z` / `D` | Undo the last point / delete all |
 | `R` | Reset the weights |
-| `↑` / `↓` | Raise / lower the learning rate |
+| `S` / `L` | Save / load JSON |
 
 **🔹 Perceptron**
 
 | Input | Action |
 |---|---|
-| `T` | Train on the points |
-| `W A S D` / middle drag | Move the view |
+| **Train continuously** or hold `T` | Train on the points |
+| **Reset weights** | Start again from random weights |
+| **Inclination**, **Offset** | Move the blue target line |
+| Drag / `W A S D` | Move the view |
 | Mouse wheel | Zoom |
-| **Line Settings** panel | Inclination (m) and offset (d) of the target line |
 
 </td></tr>
 </table>

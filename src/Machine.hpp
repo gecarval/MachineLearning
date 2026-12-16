@@ -5,6 +5,7 @@
 #include "Button.hpp"
 #include "CNN.hpp"
 #include "Camera2D.hpp"
+#include "FlexBox.hpp"
 #include "Focus.hpp"
 #include "Perceptron.hpp"
 #include "Vector2.hpp"
@@ -36,6 +37,13 @@ struct Resolution {
 	}
 };
 
+// Short message shown at the bottom of the screen (see notify()).
+struct Notice {
+	std::string text;
+	bool		error = false;
+	double		until = 0.0;
+};
+
 struct Machine {
 	int							 state;
 	bool						 running = true;
@@ -47,7 +55,8 @@ struct Machine {
 	ConvNeuralNetwork			 CNN;
 	Line						 line;
 	// Owner of the mouse/keyboard for the UI widgets of every screen.
-	Focus focus;
+	Focus  focus;
+	Notice notice;
 };
 
 // Places a titled (draggable) panel on first use and again whenever the
@@ -73,11 +82,14 @@ float	  calcDeclive(float m, float x, float d);
 Vector2	  createVector2(const float x, const float y);
 Rectangle createRectangle(const Vector2 &pos, const Vector2 &size);
 void	  updateDesired(Machine &machine);
-Button	 &backButton(Machine &machine);
-bool	  isTyping(const Machine &machine);
-int		  handlePerceptronState(Machine &machine);
-int		  handleNeuralNetworkState(Machine &machine);
-int		  handleMenuState(Machine &machine);
-int		  handleCNNState(Machine &machine);
+void	  notify(Machine &machine, const std::string &text, bool error = false);
+void	  drawNotice(const Machine &machine);
+void fillHelpPanel(FlexBox &panel, const std::vector<std::string> &paragraphs);
+Button &backButton(Machine &machine);
+bool	isTyping(const Machine &machine);
+int		handlePerceptronState(Machine &machine);
+int		handleNeuralNetworkState(Machine &machine);
+int		handleMenuState(Machine &machine);
+int		handleCNNState(Machine &machine);
 
 #endif
