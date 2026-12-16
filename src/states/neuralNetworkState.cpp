@@ -415,8 +415,11 @@ int handleNeuralNetworkState(Machine &machine) {
 		return raylib::Vector2(GetScreenWidth() - size.x - 10.0f,
 							   GetScreenHeight() - size.y - 10.0f);
 	});
-	helpAnchor.apply(help, [](raylib::Vector2 size) {
-		return raylib::Vector2(GetScreenWidth() - size.x - 10.0f, 52.0f);
+	// Left of the control panel, so neither hides the other.
+	helpAnchor.apply(help, [&panel](raylib::Vector2 size) {
+		return raylib::Vector2(
+			std::max(10.0f, GetScreenWidth() - panel.getSize().x - size.x - 20.0f),
+			52.0f);
 	});
 	Button				 &back = backButton(machine);
 	const raylib::Vector2 mouse = GetMousePosition();

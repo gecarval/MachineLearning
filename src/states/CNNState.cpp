@@ -236,59 +236,52 @@ struct Layout {
 	float	canvasSize;
 	bool	showPredictionsSide;
 
+	// Canvas and prediction bars side by side, left of the "Digit tools"
+	// panel; the canvas shrinks to fit small windows, and the bars switch
+	// to their compact size when space is short.
 	static Layout calculate() {
 		Layout layout;
 
-		// Width left of the "Digit tools" panel on the right.
-		constexpr int RESERVED_RIGHT = 280;
-		const int	  screenW = GetScreenWidth() - RESERVED_RIGHT;
-		const int screenH = GetScreenHeight();
+		constexpr float RESERVED_RIGHT = 280.0f; // the tools panel
+		constexpr float PADDING = 20.0f;
+		constexpr float TITLE_HEIGHT = 60.0f;
+		constexpr float BOTTOM_HEIGHT = 70.0f;	  // hints under the canvas
+		constexpr float FULL_PREDICTIONS = 300.0f; // width of the bars
+		constexpr float COMPACT_PREDICTIONS = 190.0f;
+		constexpr float FULL_PREDICTIONS_HEIGHT = 420.0f;
+		constexpr float MIN_CANVAS = 280.0f;
+		constexpr float MIN_CELL = 6.0f;
 
-		layout.cellSize = CanvasConfig::getCellSize();
-		layout.canvasSize = CanvasConfig::getCanvasSize();
+		const float usableW = GetScreenWidth() - RESERVED_RIGHT;
+		const float screenH = static_cast<float>(GetScreenHeight());
+		const float availableHeight = screenH - TITLE_HEIGHT - BOTTOM_HEIGHT;
+
+		const bool roomy =
+			usableW - FULL_PREDICTIONS - 3 * PADDING >= MIN_CANVAS &&
+			availableHeight >= FULL_PREDICTIONS_HEIGHT;
+		layout.showPredictionsSide = roomy; // false: compact bars
+		const float predictionWidth =
+			roomy ? FULL_PREDICTIONS : COMPACT_PREDICTIONS;
+
+		const float fit = std::min(usableW - predictionWidth - 3 * PADDING,
+								   availableHeight) /
+						  CanvasConfig::GRID_SIZE;
+		layout.cellSize =
+			std::max(MIN_CELL, std::min(fit, CanvasConfig::getCellSize()));
+		layout.canvasSize = layout.cellSize * CanvasConfig::GRID_SIZE;
 		layout.titleY = 20.0f;
 
-		// Determine if we have space for side-by-side layout
-		constexpr float PREDICTION_WIDTH = 300.0f;
-		constexpr float MIN_PADDING = 20.0f;
-		layout.showPredictionsSide =
-			(screenW >= layout.canvasSize + PREDICTION_WIDTH + MIN_PADDING * 3);
+		const float totalWidth = layout.canvasSize + PADDING + predictionWidth;
+		layout.canvasPos.x = std::max(PADDING, (usableW - totalWidth) / 2.0f);
+		layout.canvasPos.y =
+			TITLE_HEIGHT +
+			std::max(0.0f, (availableHeight - layout.canvasSize) / 2.0f);
+		layout.predictionPos.x =
+			layout.canvasPos.x + layout.canvasSize + PADDING;
+		layout.predictionPos.y = layout.canvasPos.y;
 
-		// Calculate canvas position (centered or left-aligned)
-		if (layout.showPredictionsSide) {
-			// Side-by-side layout
-			const float totalWidth =
-				layout.canvasSize + PREDICTION_WIDTH + MIN_PADDING;
-			layout.canvasPos.x = (screenW - totalWidth) / 2.0f;
-			layout.predictionPos.x =
-				layout.canvasPos.x + layout.canvasSize + MIN_PADDING;
-		} else {
-			// Stacked layout
-			layout.canvasPos.x = (screenW - layout.canvasSize) / 2.0f;
-			layout.predictionPos.x = MIN_PADDING;
-		}
-
-		// Vertical positioning
-		const float titleHeight = 60.0f;
-		const float instructionHeight = 120.0f;
-		const float availableHeight = screenH - titleHeight - instructionHeight;
-
-		if (layout.showPredictionsSide) {
-			// Center canvas vertically
-			layout.canvasPos.y =
-				titleHeight + (availableHeight - layout.canvasSize) / 2.0f;
-			layout.predictionPos.y = layout.canvasPos.y;
-		} else {
-			// Stack vertically with predictions below
-			layout.canvasPos.y = titleHeight + 20.0f;
-			layout.predictionPos.y =
-				layout.canvasPos.y + layout.canvasSize + 20.0f;
-		}
-
-		// Instructions at bottom
-		layout.instructionPos.x = 20.0f;
-		layout.instructionPos.y = screenH - instructionHeight + 10.0f;
-
+		layout.instructionPos.x = PADDING;
+		layout.instructionPos.y = screenH - BOTTOM_HEIGHT + 10.0f;
 		return (layout);
 	}
 };
@@ -327,7 +320,7 @@ constexpr float PREDICTION_HEADER = 30.0f;
 
 static void drawPredictions(const std::vector<float> &predictions,
 							Vector2 position, bool compact) {
-	const float BAR_WIDTH = compact ? 150.0f : 200.0f;
+	const float BAR_WIDTH = compact ? 110.0f : 200.0f;
 	const float BAR_HEIGHT = compact ? 25.0f : 30.0f;
 	const float SPACING = compact ? 3.0f : 5.0f;
 	const int	titleSize = compact ? 18 : 20;
