@@ -60,6 +60,20 @@ deactivate
 mv traindata ../ && cd ..
 ```
 
+### Optional: photos for "Free Training"
+
+The Free Training screen trains on `traindata_free/<class>/*.jpg|png|bmp`, one folder per class, photos of any size up to 720p. To start with cats and dogs from the [Oxford-IIIT Pet Dataset](https://www.robots.ox.ac.uk/~vgg/data/pets/) (CC BY-SA 4.0):
+
+```bash
+cd python_db
+python3 animals.py                  # 300 cats + 300 dogs (downloads ~800 MB, keeps ~35 MB)
+python3 animals.py --per-class 1000 # more photos
+python3 animals.py --breeds         # 37 classes, one per breed
+cd ..
+```
+
+Or make your own folders, e.g. `traindata_free/apple/` and `traindata_free/banana/`.
+
 ## 🧩 Features
 
 | | Module | What it does |
@@ -67,6 +81,7 @@ mv traindata ../ && cd ..
 | 🔹 | **Perceptron** | Binary linear classifier that trains live on a 2D point cloud |
 | 🔸 | **Neural Network** | Fully connected, configurable depth, 8 activations (Sigmoid, Tanh, ReLU, LeakyReLU, SiLU, Linear, Step, Softmax), backprop with gradient clamping, JSON save and load |
 | 🔷 | **Conv Neural Network** | LeNet-style CNN with He init, 2×2 max pooling with argmax routing and a softmax classifier head. Learns MNIST digits |
+| 🐾 | **Free Training** | The CNN on your own photos: any number of classes, 64/96/128 px grayscale input, accuracy on held-out photos, drag and drop an image to classify it |
 | 🧮 | **DMatrix** | Hand-written matrix library: blocked matmul, valid/half/full convolution, cross-correlation, max/avg pooling |
 | 🎨 | **Drawing canvas** | 28×28 grid with a Gaussian brush that looks like MNIST ink |
 | 🔬 | **Filter gallery** | Look at every convolution feature map, by layer and by filter |
@@ -133,6 +148,18 @@ The drawing is centred like MNIST digits before the network sees it, on a copy: 
 </td></tr>
 </table>
 
+**🐾 Free Training**
+
+| Input | Action |
+|---|---|
+| **Data & network** panel | Photos per class, reload, input size, filters, hidden neurons, learning rate, New network |
+| **Epochs**, **Train** or `T` | Train, with a progress screen (Cancel or `Esc` to stop) |
+| **Test another photo** | A held-out photo with the network's guess |
+| Drop an image file on the window | Classify your own image |
+| **Save** / **Load** | `FreeCNN.json` and `FreeCNN.classes.json` |
+
+The network sees each photo as a small grayscale square (shown next to it). Cats vs dogs is hard at that size: anything clearly above 50% on the held-out photos means it learned something.
+
 ## 🗂️ Project structure
 
 ```
@@ -140,7 +167,8 @@ MachineLearning/
 ├── src/
 │   ├── main.cpp        # window setup + network hyperparameters
 │   ├── Machine.hpp     # app state shared by the screens
-│   └── states/         # one file per screen (menu, perceptron, NN, CNN)
+│   ├── ImageDataset    # photo folders → CNN inputs (Free Training)
+│   └── states/         # one file per screen (menu, perceptron, NN, CNN, free)
 ├── classes/
 │   ├── ml/             # The ML core: no graphics code in here
 │   │   ├── DMatrix     #   matrix and convolution library
@@ -152,7 +180,7 @@ MachineLearning/
 ├── include/            # raylib, raymath, rlgl, raylib-cpp, nlohmann/json
 ├── lib/libraylib.a     # raylib 5.5, static
 ├── licenses/           # raylib and raylib-cpp licenses (zlib)
-└── python_db/          # MNIST IDX files + IDX → PNG exporter
+└── python_db/          # MNIST export (image.py), animal photos (animals.py)
 ```
 
 The layout, Makefile and UI library come from [raylib-ui-template](https://github.com/gecarval/raylib-ui-template); see [`classes/ui/README.md`](classes/ui/README.md) for the widgets.
