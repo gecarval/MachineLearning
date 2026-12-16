@@ -121,9 +121,9 @@ static FlexBox &mainMenu(Machine &mch) {
 				"Draw a digit and a convolutional network guesses it.",
 				[&mch]() { mch.state = STATE::GAME::CNN; });
 		const float half = (MODE_BUTTON_SIZE.x - BUTTON_SPACING) / 2.0f;
-		FlexBox	   &row = menu.add<FlexBox>("", raylib::Vector2(),
-											FlexBox::Direction::Row, 0.0f,
-											BUTTON_SPACING);
+		FlexBox	   &row =
+			menu.add<FlexBox>("", raylib::Vector2(), FlexBox::Direction::Row,
+							  0.0f, BUTTON_SPACING);
 		row.add<Button>(
 			"Settings", [&mch]() { mch.state = STATE::MENU::SETTING; },
 			raylib::Vector2(half, 36));

@@ -41,14 +41,13 @@ void drawNotice(const Machine &machine) {
 	constexpr float padding = 12.0f;
 	const float		fade =
 		static_cast<float>(std::min(1.0, (notice.until - GetTime()) / 0.5));
-	const float			  width = MeasureText(notice.text.c_str(), fontSize);
-	const raylib::Rectangle box(
-		(GetScreenWidth() - width) / 2.0f - padding,
-		GetScreenHeight() - 64.0f - padding, width + 2 * padding,
-		fontSize + 2 * padding);
-	const raylib::Color background = notice.error
-										 ? raylib::Color(150, 40, 40, 235)
-										 : raylib::Color(30, 30, 38, 235);
+	const float				width = MeasureText(notice.text.c_str(), fontSize);
+	const raylib::Rectangle box((GetScreenWidth() - width) / 2.0f - padding,
+								GetScreenHeight() - 64.0f - padding,
+								width + 2 * padding, fontSize + 2 * padding);
+	const raylib::Color		background = notice.error
+											 ? raylib::Color(150, 40, 40, 235)
+											 : raylib::Color(30, 30, 38, 235);
 	DrawRectangleRounded(box, 0.3f, 8, Fade(background, fade));
 	DrawText(notice.text.c_str(), static_cast<int>(box.x + padding),
 			 static_cast<int>(box.y + padding), fontSize, Fade(WHITE, fade));

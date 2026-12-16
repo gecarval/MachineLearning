@@ -4,8 +4,8 @@
 
 Label::Label(const std::string &text, float width, raylib::Color color,
 			 int fontSize)
-	: UI(raylib::Rectangle(0, 0, width, 0)),
-	  _getText([text] { return text; }), _color(color), _size(fontSize) {
+	: UI(raylib::Rectangle(0, 0, width, 0)), _getText([text] { return text; }),
+	  _color(color), _size(fontSize) {
 	const std::size_t lines = wrap(text).size();
 	setSize(raylib::Vector2(width, lines * lineHeight() - _lineGap));
 }
@@ -31,7 +31,8 @@ std::vector<std::string> Label::wrap(const std::string &text) const {
 		std::string		   word;
 		std::string		   line;
 		while (words >> word) {
-			const std::string candidate = line.empty() ? word : line + " " + word;
+			const std::string candidate =
+				line.empty() ? word : line + " " + word;
 			if (!line.empty() &&
 				MeasureText(candidate.c_str(), _size) > _bounds.width) {
 				lines.push_back(line);

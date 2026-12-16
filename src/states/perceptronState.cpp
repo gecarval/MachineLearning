@@ -20,8 +20,9 @@ static std::string accuracyText(const Machine &machine) {
 		const float guess = machine.brain.feedFoward(&machine.points[i], 1);
 		if (guess == machine.desired[i]) correct++;
 	}
-	const float percent =
-		machine.points.empty() ? 0.0f : 100.0f * correct / machine.points.size();
+	const float percent = machine.points.empty()
+							  ? 0.0f
+							  : 100.0f * correct / machine.points.size();
 	return TextFormat("Accuracy: %.1f%%  (%zu / %zu right)", percent, correct,
 					  machine.points.size());
 }
@@ -39,8 +40,8 @@ static void inputHandler(Machine &machine, bool mouseOverUI) {
 	static const float maxZoom = 3.0f;
 
 	// Keep the view centred in the window when it is resized.
-	machine.camera.offset = raylib::Vector2(GetScreenWidth() / 2.0f,
-											GetScreenHeight() / 2.0f);
+	machine.camera.offset =
+		raylib::Vector2(GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f);
 	if (!mouseOverUI && (IsMouseButtonDown(MOUSE_LEFT_BUTTON) ||
 						 IsMouseButtonDown(MOUSE_MIDDLE_BUTTON))) {
 		machine.camera.target =

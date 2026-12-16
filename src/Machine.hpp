@@ -84,12 +84,12 @@ Rectangle createRectangle(const Vector2 &pos, const Vector2 &size);
 void	  updateDesired(Machine &machine);
 void	  notify(Machine &machine, const std::string &text, bool error = false);
 void	  drawNotice(const Machine &machine);
-void	  fillHelpPanel(FlexBox &panel, const std::vector<std::string> &paragraphs);
-Button	 &backButton(Machine &machine);
-bool	  isTyping(const Machine &machine);
-int		  handlePerceptronState(Machine &machine);
-int		  handleNeuralNetworkState(Machine &machine);
-int		  handleMenuState(Machine &machine);
-int		  handleCNNState(Machine &machine);
+void fillHelpPanel(FlexBox &panel, const std::vector<std::string> &paragraphs);
+Button &backButton(Machine &machine);
+bool	isTyping(const Machine &machine);
+int		handlePerceptronState(Machine &machine);
+int		handleNeuralNetworkState(Machine &machine);
+int		handleMenuState(Machine &machine);
+int		handleCNNState(Machine &machine);
 
 #endif

@@ -245,7 +245,7 @@ struct Layout {
 		constexpr float RESERVED_RIGHT = 280.0f; // the tools panel
 		constexpr float PADDING = 20.0f;
 		constexpr float TITLE_HEIGHT = 60.0f;
-		constexpr float BOTTOM_HEIGHT = 70.0f;	  // hints under the canvas
+		constexpr float BOTTOM_HEIGHT = 70.0f;	   // hints under the canvas
 		constexpr float FULL_PREDICTIONS = 300.0f; // width of the bars
 		constexpr float COMPACT_PREDICTIONS = 190.0f;
 		constexpr float FULL_PREDICTIONS_HEIGHT = 420.0f;
@@ -263,9 +263,9 @@ struct Layout {
 		const float predictionWidth =
 			roomy ? FULL_PREDICTIONS : COMPACT_PREDICTIONS;
 
-		const float fit = std::min(usableW - predictionWidth - 3 * PADDING,
-								   availableHeight) /
-						  CanvasConfig::GRID_SIZE;
+		const float fit =
+			std::min(usableW - predictionWidth - 3 * PADDING, availableHeight) /
+			CanvasConfig::GRID_SIZE;
 		layout.cellSize =
 			std::max(MIN_CELL, std::min(fit, CanvasConfig::getCellSize()));
 		layout.canvasSize = layout.cellSize * CanvasConfig::GRID_SIZE;
@@ -555,13 +555,13 @@ void DrawLoadingBar(int currentEpoch, int totalEpochs, int currentIndex,
 
 // What a dataset training run did, for the notice shown afterwards.
 struct TrainResult {
-	long  images = 0;	   // images in traindata/ (0: nothing to train on)
+	long  images = 0; // images in traindata/ (0: nothing to train on)
 	bool  cancelled = false;
 	float accuracy = 0.0f; // share guessed right during the last epoch
 };
 
 TrainResult trainModel(Machine &machine, const int epoch) {
-	TrainResult result;
+	TrainResult													   result;
 	std::vector<std::pair<std::vector<float>, std::vector<float>>> trainingData;
 	loadTrainingData(trainingData);
 	result.images = static_cast<long>(trainingData.size());
@@ -697,10 +697,10 @@ void convuluctionGallery(Machine &machine, std::vector<float> input) {
 		const Layout galleryLayout = Layout::calculate();
 		cnnState.canvas.position = galleryLayout.canvasPos;
 		drawCanvas(cnnState.canvas, galleryLayout.cellSize);
-		DrawText(
-			TextFormat("Filter %d of %d  |  Depth %d of %d", currentFilter + 1,
-					   numFilters, currentDepth + 1, depth),
-			10, 10, 20, BLACK);
+		DrawText(TextFormat("Filter %d of %d  |  Depth %d of %d",
+							currentFilter + 1, numFilters, currentDepth + 1,
+							depth),
+				 10, 10, 20, BLACK);
 		DrawText("What one convolution filter sees in your drawing.", 10, 36,
 				 16, DARKGRAY);
 		DrawText("Left / Right: change filter    Up / Down: change depth    "
@@ -732,8 +732,8 @@ void convuluctionGallery(Machine &machine, std::vector<float> input) {
 	cnnState.canvas.clear();
 }
 
-static int		  epoch = 1;
-static bool		  livePredict = true;
+static int		   epoch = 1;
+static bool		   livePredict = true;
 static const char *MODEL_FILE = "ConvNeuralNetwork.json";
 
 // What the network sees: the drawing centred like MNIST digits. Works on a
@@ -773,8 +773,8 @@ static void trainOnDrawing(Machine &machine) {
 	// A few passes so one drawing makes a visible difference.
 	for (int i = 0; i < 10; ++i) machine.CNN.train(input, target);
 	predict(machine);
-	notify(machine, TextFormat("Trained: this drawing is a %d",
-							   cnnState.currentLabel));
+	notify(machine,
+		   TextFormat("Trained: this drawing is a %d", cnnState.currentLabel));
 }
 
 static void addToDataset(Machine &machine) {
@@ -794,8 +794,7 @@ static void trainOnDataset(Machine &machine) {
 					  "python_db/image.py (see README) or use 'Add to dataset'",
 					  true);
 	predict(machine);
-	if (result.cancelled)
-		return notify(machine, "Training cancelled");
+	if (result.cancelled) return notify(machine, "Training cancelled");
 	notify(machine, TextFormat("Trained on %ld images x %d epoch(s): %.1f%% "
 							   "right in the last epoch",
 							   result.images, epoch, result.accuracy * 100.0f));
@@ -812,10 +811,10 @@ static void saveModel(Machine &machine) {
 
 static void loadModel(Machine &machine) {
 	if (!std::filesystem::exists(MODEL_FILE))
-		return notify(
-			machine,
-			TextFormat("No saved model yet (%s): train one and Save", MODEL_FILE),
-			true);
+		return notify(machine,
+					  TextFormat("No saved model yet (%s): train one and Save",
+								 MODEL_FILE),
+					  true);
 	try {
 		machine.CNN = ConvNeuralNetwork::deserialize(MODEL_FILE);
 		predict(machine);
@@ -875,9 +874,9 @@ static FlexBox &toolsPanel(Machine &machine) {
 	constexpr float			  gap = 6.0f;
 	constexpr raylib::Vector2 buttonSize(width, 26.0f);
 	constexpr raylib::Vector2 half((width - gap) / 2.0f, 26.0f);
-	static FlexBox panel("Digit tools", raylib::Vector2(),
-						 FlexBox::Direction::Column, 8.0f, gap);
-	static bool	   built = false;
+	static FlexBox			  panel("Digit tools", raylib::Vector2(),
+									FlexBox::Direction::Column, 8.0f, gap);
+	static bool				  built = false;
 	if (built) return (panel);
 	auto row = [&]() -> FlexBox & {
 		return panel.add<FlexBox>("", raylib::Vector2(),
@@ -915,18 +914,16 @@ static FlexBox &toolsPanel(Machine &machine) {
 		"Train on dataset (Ctrl+T)", [&machine] { trainOnDataset(machine); },
 		buttonSize);
 	FlexBox &files = row();
-	files.add<Button>("Save (Ctrl+S)", [&machine] { saveModel(machine); },
-					  half);
-	files.add<Button>("Load (Ctrl+L)", [&machine] { loadModel(machine); },
-					  half);
+	files.add<Button>(
+		"Save (Ctrl+S)", [&machine] { saveModel(machine); }, half);
+	files.add<Button>(
+		"Load (Ctrl+L)", [&machine] { loadModel(machine); }, half);
 	files.layout();
 	FlexBox &more = row();
 	more.add<Button>("Reset (R)", [&machine] { resetModel(machine); }, half);
-	more.add<Button>("Filters (H)", [&machine] { openGallery(machine); },
-					 half);
+	more.add<Button>("Filters (H)", [&machine] { openGallery(machine); }, half);
 	more.layout();
-	panel.add<Button>(
-		"Help", [] { helpPanel().setVisible(true); }, buttonSize);
+	panel.add<Button>("Help", [] { helpPanel().setVisible(true); }, buttonSize);
 	panel.layout();
 	built = true;
 	return (panel);
@@ -943,12 +940,16 @@ static void handleKeyboardInput(Machine &machine) {
 	if (IsKeyPressed(KEY_H)) openGallery(machine);
 	if (IsKeyPressed(KEY_R)) resetModel(machine);
 	if (IsKeyPressed(KEY_T)) {
-		if (ctrl) trainOnDataset(machine);
-		else trainOnDrawing(machine);
+		if (ctrl)
+			trainOnDataset(machine);
+		else
+			trainOnDrawing(machine);
 	}
 	if (IsKeyPressed(KEY_S) && ctrl) {
-		if (shift) addToDataset(machine);
-		else saveModel(machine);
+		if (shift)
+			addToDataset(machine);
+		else
+			saveModel(machine);
 	}
 	if (IsKeyPressed(KEY_L) && ctrl) loadModel(machine);
 	for (int i = KEY_ZERO; i <= KEY_NINE; ++i) {
@@ -957,7 +958,8 @@ static void handleKeyboardInput(Machine &machine) {
 }
 
 // One line of guidance text.
-static void drawHint(const char *text, float x, float y, int size, Color color) {
+static void drawHint(const char *text, float x, float y, int size,
+					 Color color) {
 	DrawText(text, static_cast<int>(x), static_cast<int>(y), size, color);
 }
 
@@ -1013,11 +1015,10 @@ int handleCNNState(Machine &machine) {
 	if (cnnState.isPredicting) {
 		drawPredictions(cnnState.predictions, pred,
 						!layout.showPredictionsSide);
-		const float legendY = pred.y + PREDICTION_HEADER +
-							  10 * (layout.showPredictionsSide ? 35.0f : 28.0f) +
-							  6;
-		drawHint("Green: the answer you chose", pred.x, legendY, 14,
-				 DARKGREEN);
+		const float legendY =
+			pred.y + PREDICTION_HEADER +
+			10 * (layout.showPredictionsSide ? 35.0f : 28.0f) + 6;
+		drawHint("Green: the answer you chose", pred.x, legendY, 14, DARKGREEN);
 		drawHint("Orange: the network's best guess", pred.x, legendY + 18, 14,
 				 ORANGE);
 	} else {

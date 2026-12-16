@@ -50,9 +50,8 @@ static void onMouseClick(const unsigned int buttonCode) {
 static const char *SAVE_FILE = "NeuralNetwork.json";
 
 // Learning rates offered in the panel; Up/Down step through the same range.
-static const std::vector<float> LEARN_RATES = {0.000001f, 0.00001f, 0.0001f,
-											   0.001f,	  0.01f,	0.1f,
-											   1.0f};
+static const std::vector<float> LEARN_RATES = {
+	0.000001f, 0.00001f, 0.0001f, 0.001f, 0.01f, 0.1f, 1.0f};
 
 static std::vector<std::string> learnRateNames() {
 	std::vector<std::string> names;
@@ -154,7 +153,8 @@ static std::string pointsText() {
 	for (const std::vector<float> &result : trainResult)
 		if (result[0] > 0.0f) red++;
 	if (trainData.empty()) return "No points yet: click the square";
-	return TextFormat("Points: %zu red, %zu green", red, trainData.size() - red);
+	return TextFormat("Points: %zu red, %zu green", red,
+					  trainData.size() - red);
 }
 
 static FlexBox &helpPanel() {
@@ -180,9 +180,9 @@ static FlexBox &helpPanel() {
 static FlexBox &controlPanel(Machine &machine) {
 	constexpr float			  width = 240.0f;
 	constexpr raylib::Vector2 buttonSize(width, 26.0f);
-	static FlexBox panel("Neural Network", raylib::Vector2(), FlexBox::Direction::Column,
-						 8.0f, 6.0f);
-	static bool	   built = false;
+	static FlexBox			  panel("Neural Network", raylib::Vector2(),
+									FlexBox::Direction::Column, 8.0f, 6.0f);
+	static bool				  built = false;
 	if (!built) {
 		panel.add<Label>([] { return pointsText(); }, width);
 		panel.add<Checkbox>(
@@ -193,8 +193,8 @@ static FlexBox &controlPanel(Machine &machine) {
 			[&machine] { return learnRateIndex(machine); },
 			[&machine](std::size_t index) { setLearnRate(machine, index); },
 			raylib::Vector2(width, 44));
-		FlexBox &edit = panel.add<FlexBox>(
-			"", raylib::Vector2(), FlexBox::Direction::Row, 0.0f, 6.0f);
+		FlexBox &edit = panel.add<FlexBox>("", raylib::Vector2(),
+										   FlexBox::Direction::Row, 0.0f, 6.0f);
 		const raylib::Vector2 half((width - 6.0f) / 2.0f, buttonSize.y);
 		edit.add<Button>(
 			"Undo (Ctrl+Z)", [&machine] { undoPoint(machine); }, half);
@@ -206,10 +206,10 @@ static FlexBox &controlPanel(Machine &machine) {
 			buttonSize);
 		FlexBox &files = panel.add<FlexBox>(
 			"", raylib::Vector2(), FlexBox::Direction::Row, 0.0f, 6.0f);
-		files.add<Button>("Save (S)", [&machine] { saveNetwork(machine); },
-						  half);
-		files.add<Button>("Load (L)", [&machine] { loadNetwork(machine); },
-						  half);
+		files.add<Button>(
+			"Save (S)", [&machine] { saveNetwork(machine); }, half);
+		files.add<Button>(
+			"Load (L)", [&machine] { loadNetwork(machine); }, half);
 		files.layout();
 		panel.add<Label>("Diagram: green lines are positive weights, red "
 						 "negative; yellow numbers are biases.",
@@ -418,7 +418,8 @@ int handleNeuralNetworkState(Machine &machine) {
 	// Left of the control panel, so neither hides the other.
 	helpAnchor.apply(help, [&panel](raylib::Vector2 size) {
 		return raylib::Vector2(
-			std::max(10.0f, GetScreenWidth() - panel.getSize().x - size.x - 20.0f),
+			std::max(10.0f,
+					 GetScreenWidth() - panel.getSize().x - size.x - 20.0f),
 			52.0f);
 	});
 	Button				 &back = backButton(machine);
