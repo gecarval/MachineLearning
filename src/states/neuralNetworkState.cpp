@@ -278,7 +278,6 @@ void renderPoints(Machine &machine) {
 }
 
 int handleNeuralNetworkState(Machine &machine) {
-	SetExitKey(0);
 	if (!isTyping(machine) && IsKeyPressed(KEY_ESCAPE))
 		return (STATE::MENU::MAIN);
 	Button	  &back = backButton(machine);

@@ -834,7 +834,6 @@ static void handleKeyboardInput(Machine &machine) {
 }
 
 int handleCNNState(Machine &machine) {
-	SetExitKey(0);
 	if (!isTyping(machine) && IsKeyPressed(KEY_ESCAPE)) {
 		return STATE::MENU::MAIN;
 	}
