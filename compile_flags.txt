@@ -4,8 +4,7 @@
 -Wextra
 -Werror
 -Isrc
+-Iclasses/core
 -Iclasses/ml
 -Iclasses/ui
 -Iinclude
--Iincludes/imgui
--Iincludes/imgui/extras

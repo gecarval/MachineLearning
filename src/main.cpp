@@ -1,4 +1,5 @@
 #include "Machine.hpp"
+#include "Window.hpp"
 
 // Line Settings
 static const Line initialLine = {500.0f, 0.5f, -200.0f};
@@ -7,15 +8,30 @@ float calcDeclive(float m, float x, float d) {
 	return (m * x + d);
 }
 
-const Button &backButton(Machine &machine) {
-	const Vector2 buttonSize = createVector2(100, 50);
-	const Vector2 buttonPos = createVector2(GetScreenWidth() - buttonSize.x, 0);
-	const Rectangle bounds = createRectangle(buttonPos, buttonSize);
-	static Button	button(bounds, "Back");
-	button.setPosition(buttonPos.x, buttonPos.y);
-	button.setOnClick([&machine]() { machine.state = STATE::MENU::MAIN; });
-	button.update();
+// Top-right "Back" button shared by the screens. The caller updates it with
+// machine.focus and draws it.
+Button &backButton(Machine &machine) {
+	constexpr float margin = 10.0f;
+	static Button	button(
+		  "Back", [&machine]() { machine.state = STATE::MENU::MAIN; },
+		  raylib::Vector2(100, 32));
+	button.setPosition(
+		raylib::Vector2(GetScreenWidth() - button.getSize().x - margin, margin));
 	return (button);
+}
+
+// True while a slider value is being typed: keyboard shortcuts must wait.
+bool isTyping(const Machine &machine) {
+	return (machine.focus.isKeyboardCaptured());
+}
+
+// Label every point as above (1) or below (-1) the target line.
+void updateDesired(Machine &machine) {
+	for (size_t i = 0; i < machine.points.size(); i++) {
+		const float lineY =
+			calcDeclive(machine.line.m, machine.points[i].x, machine.line.d);
+		machine.desired[i] = machine.points[i].y > lineY ? 1.0f : -1.0f;
+	}
 }
 
 Vector2 createVector2(const float x, const float y) {
@@ -41,18 +57,13 @@ void initPoints(Machine &machine) {
 	}
 }
 
+// Window Settings
+constexpr char		   WINDOW_TITLE[] = "Machine Learning";
+constexpr unsigned int WINDOW_WIDTH = 1280;
+constexpr unsigned int WINDOW_HEIGHT = 720;
+constexpr unsigned int FRAME_LIMIT = 120;
+
 void initEngine(Machine &machine) {
-	// Window Settings
-	constexpr char		   WINDOW_TITLE[] = "Machine Learning";
-	constexpr unsigned int WINDOW_WIDTH = 1280;
-	constexpr unsigned int WINDOW_HEIGHT = 720;
-	constexpr unsigned int FRAME_LIMIT = 120;
-	// Init Raylib Window
-	SetTraceLogLevel(
-		LOG_WARNING); // Changed from LOG_ERROR to see important warnings
-	InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE);
-	SetTargetFPS(FRAME_LIMIT);
-	rlImGuiSetup(true);
 	// Camera2D Settings
 	const Vector2 screenMiddle =
 		createVector2(WINDOW_WIDTH / 2.0f, WINDOW_HEIGHT / 2.0f);
@@ -120,8 +131,6 @@ void updateState(Machine &machine) {
 void endEngine(Machine &machine) {
 	machine.points.clear();
 	machine.desired.clear();
-	rlImGuiShutdown();
-	CloseWindow();
 	TraceLog(LOG_INFO, "Engine shutdown complete");
 }
 
@@ -133,10 +142,13 @@ int main(void) {
 		localTime->tm_sec + localTime->tm_min * 60 + localTime->tm_hour * 3600);
 	std::srand(seed);
 	SetRandomSeed(seed);
-	// Initialize and run
+	// Initialize and run. The window is declared first so it closes last.
+	SetTraceLogLevel(LOG_WARNING);
+	raylib::Window window(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE);
+	window.SetTargetFPS(FRAME_LIMIT);
 	Machine machine;
 	initEngine(machine);
-	while (!WindowShouldClose()) {
+	while (machine.running && !window.ShouldClose()) {
 		updateState(machine);
 	}
 	endEngine(machine);

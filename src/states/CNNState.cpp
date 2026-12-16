@@ -1,4 +1,6 @@
+#include "FlexBox.hpp"
 #include "Machine.hpp"
+#include "Slider.hpp"
 
 // Canvas configuration
 namespace CanvasConfig {
@@ -553,8 +555,12 @@ void trainModel(Machine &machine, const int epoch) {
 	// Randomize training data order for better training
 	std::shuffle(trainingData.begin(), trainingData.end(),
 				 std::default_random_engine(std::random_device{}()));
-	Button	   cancelTrainButton(GetScreenWidth() / 2.0f - 50,
-								 GetScreenHeight() - 45.0f, 100, 30, "Cancel");
+	// Training blocks the main loop, so the cancel button has its own Focus.
+	bool   cancelled = false;
+	Focus  trainFocus;
+	Button cancelTrainButton(
+		"Cancel", [&cancelled]() { cancelled = true; },
+		raylib::Vector2(100, 30));
 	const long itemCount = static_cast<long>(trainingData.size());
 	TrainHistory history;
 	// ~25 points per epoch, at least one image per point
@@ -601,10 +607,12 @@ void trainModel(Machine &machine, const int epoch) {
 				DrawLoadingBar(e, epoch, i, itemCount, averageItemTime,
 							   history);
 
-				cancelTrainButton.update();
+				cancelTrainButton.setPosition(raylib::Vector2(
+					GetScreenWidth() / 2.0f - 50, GetScreenHeight() - 45.0f));
+				cancelTrainButton.update(GetMousePosition(), trainFocus);
 				cancelTrainButton.draw();
 
-				if (cancelTrainButton.isButtonPressed()) {
+				if (cancelled) {
 					EndDrawing();
 					TraceLog(LOG_INFO, "Training cancelled");
 					return;
@@ -682,6 +690,25 @@ void convuluctionGallery(Machine &machine, std::vector<float> input) {
 }
 
 static int epoch = 1;
+
+// Number of passes over traindata/ for Ctrl+T.
+static FlexBox &epochsPanel() {
+	constexpr float maxEpochs = 100.0f;
+	static FlexBox	panel("Training", raylib::Vector2());
+	static bool		built = false;
+	if (!built) {
+		panel.add<Slider>(
+			"Epochs", 1.0f, maxEpochs, 1.0f,
+			[] { return static_cast<float>(epoch); },
+			[](float value) {
+				epoch = static_cast<int>(value);
+				TraceLog(LOG_INFO, "Epochs set to: %d", epoch);
+			},
+			raylib::Vector2(210, 36));
+		built = true;
+	}
+	return (panel);
+}
 
 static void handleKeyboardInput(Machine &machine) {
 	if (!IsWindowFocused()) {
@@ -795,35 +822,20 @@ static void handleKeyboardInput(Machine &machine) {
 
 int handleCNNState(Machine &machine) {
 	SetExitKey(0);
-	if (IsKeyPressed(KEY_ESCAPE)) {
+	if (!isTyping(machine) && IsKeyPressed(KEY_ESCAPE)) {
 		return STATE::MENU::MAIN;
 	}
 
-	static Button increaseEpochsButton(
-		GetScreenWidth() - 220, GetScreenHeight() - 50, 100, 30, "Epochs +");
-	static Button decreaseEpochsButton(
-		GetScreenWidth() - 110, GetScreenHeight() - 50, 100, 30, "Epochs -");
-	static bool configuredButtons = false;
-	if (!configuredButtons) {
-		increaseEpochsButton.setOnClick([]() {
-			epoch += 1;
-			TraceLog(LOG_INFO, "Epochs set to: %d", epoch);
-		});
-		decreaseEpochsButton.setOnClick([]() {
-			epoch = std::max(1, epoch - 1);
-			TraceLog(LOG_INFO, "Epochs set to: %d", epoch);
-		});
-		configuredButtons = true;
-	}
-
-	// Re-anchor every frame so the buttons follow window resizes
-	// (they are static and were otherwise stuck at the first-frame size).
-	increaseEpochsButton.setPosition(GetScreenWidth() - 220.0f,
-									 GetScreenHeight() - 50.0f);
-	decreaseEpochsButton.setPosition(GetScreenWidth() - 110.0f,
-									 GetScreenHeight() - 50.0f);
-	increaseEpochsButton.update();
-	decreaseEpochsButton.update();
+	FlexBox	  &epochs = epochsPanel();
+	Button	  &back = backButton(machine);
+	const raylib::Vector2 mouse = GetMousePosition();
+	// Top-right, under the Back button; draggable between resizes.
+	static PanelAnchor anchor;
+	anchor.apply(epochs, [](raylib::Vector2 size) {
+		return raylib::Vector2(GetScreenWidth() - size.x - 10.0f, 52.0f);
+	});
+	bool mouseOverUI = back.update(mouse, machine.focus);
+	if (epochs.update(mouse, machine.focus)) mouseOverUI = true;
 
 	// Compute layout ONCE per frame — this is the single source of truth for
 	// cell size and canvas position. Nothing else may call
@@ -839,8 +851,8 @@ int handleCNNState(Machine &machine) {
 
 	// Handle input — pass layout.cellSize so input and render use identical
 	// values.
-	handleCanvasInput(cnnState.canvas, layout.cellSize);
-	handleKeyboardInput(machine);
+	if (!mouseOverUI) handleCanvasInput(cnnState.canvas, layout.cellSize);
+	if (!isTyping(machine)) handleKeyboardInput(machine);
 
 	// Render
 	BeginDrawing();
@@ -888,13 +900,9 @@ int handleCNNState(Machine &machine) {
 				 y, instrSize, DARKGRAY);
 	}
 
-	// Back button + epoch controls (with the current value right above them)
-	backButton(machine).draw();
-	const char *epochText = TextFormat("Epochs: %d", epoch);
-	DrawText(epochText, GetScreenWidth() - 115 - MeasureText(epochText, 20) / 2,
-			 GetScreenHeight() - 80, 20, DARKGRAY);
-	increaseEpochsButton.draw();
-	decreaseEpochsButton.draw();
+	// Back button + epoch control
+	back.draw();
+	epochs.draw();
 
 	DrawFPS(drawFpsPos.x, drawFpsPos.y);
 

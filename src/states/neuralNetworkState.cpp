@@ -41,8 +41,8 @@ static void onMouseClick(const unsigned int buttonCode) {
 	}
 }
 
-static void inputHandler(Machine &machine) {
-	if (!IsWindowFocused()) {
+static void inputHandler(Machine &machine, bool mouseOverUI) {
+	if (!IsWindowFocused() || isTyping(machine)) {
 		return;
 	}
 	if (IsKeyDown(KEY_LEFT_CONTROL)) {
@@ -84,6 +84,7 @@ static void inputHandler(Machine &machine) {
 			std::cerr << error.what() << std::endl;
 		}
 	}
+	if (mouseOverUI) return;
 	if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
 		onMouseClick(MOUSE_BUTTON_LEFT);
 	}
@@ -278,8 +279,11 @@ void renderPoints(Machine &machine) {
 
 int handleNeuralNetworkState(Machine &machine) {
 	SetExitKey(0);
-	if (IsKeyPressed(KEY_ESCAPE)) return (STATE::MENU::MAIN);
-	inputHandler(machine);
+	if (!isTyping(machine) && IsKeyPressed(KEY_ESCAPE))
+		return (STATE::MENU::MAIN);
+	Button	  &back = backButton(machine);
+	const bool mouseOverUI = back.update(GetMousePosition(), machine.focus);
+	inputHandler(machine, mouseOverUI);
 	static const int trainLoop = 100;
 	if (!trainData.empty()) {
 		for (int i = 0; i < trainLoop; i++) {
@@ -292,7 +296,7 @@ int handleNeuralNetworkState(Machine &machine) {
 	ClearBackground(BLACK);
 	renderPoints(machine);
 	DrawNeuralNetwork(machine.NN, GetScreenWidth(), GetScreenHeight() / 2.0f);
-	backButton(machine).draw();
+	back.draw();
 	DrawFPS(drawFpsPos.x, drawFpsPos.y);
 	EndDrawing();
 	return (machine.state);

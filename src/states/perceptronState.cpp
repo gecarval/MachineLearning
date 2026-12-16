@@ -1,10 +1,12 @@
+#include "FlexBox.hpp"
 #include "Machine.hpp"
+#include "Slider.hpp"
 
 // Points Draw Settings
 static const unsigned int pointRadius = 5;
 static const Color		  pointColor = BLACK;
 
-static void inputHandler(Machine &machine) {
+static void inputHandler(Machine &machine, bool mouseOverUI) {
 	const float	  walkSpeed = 20.0f / machine.camera.zoom;
 	const float	  zoomDelta = GetMouseWheelMove() * machine.camera.zoom * 0.1f;
 	const raylib::Vector2 mousePan =
@@ -12,10 +14,15 @@ static void inputHandler(Machine &machine) {
 	static const float minZoom = 0.1f;
 	static const float maxZoom = 3.0f;
 
-	if (IsMouseButtonDown(MOUSE_MIDDLE_BUTTON)) {
+	if (!mouseOverUI && IsMouseButtonDown(MOUSE_MIDDLE_BUTTON)) {
 		machine.camera.target =
 			raylib::Vector2(machine.camera.target) - mousePan;
 	}
+	if (!mouseOverUI) {
+		machine.camera.zoom += zoomDelta;
+		machine.camera.zoom = Clamp(machine.camera.zoom, minZoom, maxZoom);
+	}
+	if (isTyping(machine)) return;
 	if (IsKeyDown(KEY_W)) {
 		machine.camera.target.y -= walkSpeed;
 	}
@@ -36,28 +43,30 @@ static void inputHandler(Machine &machine) {
 			machine.brain.train(inputArray, i, desired);
 		}
 	}
-	machine.camera.zoom += zoomDelta;
-	machine.camera.zoom = Clamp(machine.camera.zoom, minZoom, maxZoom);
 }
 
-static void settingsMenu(Machine &machine) {
-	ImGui::Text("Line Settings");
-	ImGui::Separator();
-	ImGui::InputFloat("Inclination", &machine.line.m);
-	ImGui::InputFloat("Offset", &machine.line.d);
-	for (size_t i = 0; i < machine.points.size(); i++) {
-		const float lineY =
-			calcDeclive(machine.line.m, machine.points[i].x, machine.line.d);
-		machine.desired[i] = machine.points[i].y > lineY ? 1 : -1;
+// Target line y = m * x + d. Changing it relabels every point.
+static FlexBox &linePanel(Machine &machine) {
+	static FlexBox panel("Line Settings", raylib::Vector2(10.0f, 40.0f));
+	static bool	   built = false;
+	if (!built) {
+		panel.add<Slider>(
+			"Inclination (m)", -10.0f, 10.0f, 0.01f,
+			[&machine] { return machine.line.m; },
+			[&machine](float value) {
+				machine.line.m = value;
+				updateDesired(machine);
+			});
+		panel.add<Slider>(
+			"Offset (d)", -1000.0f, 1000.0f, 1.0f,
+			[&machine] { return machine.line.d; },
+			[&machine](float value) {
+				machine.line.d = value;
+				updateDesired(machine);
+			});
+		built = true;
 	}
-}
-
-static void renderImGui(Machine &machine) {
-	rlImGuiBegin();
-	ImGui::Begin("Engine Settings");
-	settingsMenu(machine);
-	ImGui::End();
-	rlImGuiEnd();
+	return (panel);
 }
 
 void renderPerceptron(Machine &machine) {
@@ -185,13 +194,19 @@ void renderCartesianPlane(Machine &machine) {
 
 int handlePerceptronState(Machine &machine) {
 	SetExitKey(0);
-	if (IsKeyPressed(KEY_ESCAPE)) return (STATE::MENU::MAIN);
-	inputHandler(machine);
+	if (!isTyping(machine) && IsKeyPressed(KEY_ESCAPE))
+		return (STATE::MENU::MAIN);
+	FlexBox			 &panel = linePanel(machine);
+	Button			 &back = backButton(machine);
+	const raylib::Vector2 mouse = GetMousePosition();
+	bool			  mouseOverUI = back.update(mouse, machine.focus);
+	if (panel.update(mouse, machine.focus)) mouseOverUI = true;
+	inputHandler(machine, mouseOverUI);
 	BeginDrawing();
 	renderCartesianPlane(machine);
 	renderPerceptron(machine);
-	renderImGui(machine);
-	backButton(machine).draw();
+	panel.draw();
+	back.draw();
 	DrawFPS(drawFpsPos.x, drawFpsPos.y);
 	EndDrawing();
 	return (machine.state);
