@@ -1,6 +1,6 @@
 # UI
 
-A small immediate-update widget library for [raylib](https://www.raylib.com/) and C++20: panels, buttons, checkboxes, sliders with typed input, dropdowns, tabs and a right-click menu. It only depends on raylib, raylib-cpp and the `Object` base class, so it can be copied into any raylib project.
+A small immediate-update widget library for [raylib](https://www.raylib.com/) and C++20: panels, labels, buttons, checkboxes, sliders with typed input, dropdowns, tabs and a right-click menu. It only depends on raylib, raylib-cpp and the `Object` base class, so it can be copied into any raylib project.
 
 ## Files
 
@@ -43,6 +43,7 @@ The archive is built with this repo's flags (`-O2`, no `-march=native` or LTO), 
 | `FlexBox` | `FlexBox(title, position, direction = Column, padding = 10, gap = 8)` | `add<Widget>(args...)` creates a child and returns a reference to it; `setScale(scale)` / `getScale()` |
 | `Button` | `Button(label, onClick, size = {240, 28})` | fires on release while still hovered |
 | `Checkbox` | `Checkbox(label, getValue, setValue, size = {240, 22})` | toggles on release while hovered; the label is clickable too |
+| `Label` | `Label(text, width = 240, color, fontSize)` or `Label(getText, width, lines = 1, color, fontSize)` | read-only text; wraps to its width, `\n` breaks lines; the getter form shows live text in a fixed number of rows |
 | `Slider` | `Slider(label, min, max, step, getValue, setValue, size = {240, 36})` | click the number to type an exact value; Enter applies, Esc cancels |
 | `Dropdown` | `Dropdown(label, options, getSelected, onSelect, size = {240, 44})` | options are strings; the index is passed back |
 | `TabBar` | `TabBar(labels, onSelect, size = {240, 26})` | `select(index)` switches from code |

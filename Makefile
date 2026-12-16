@@ -33,6 +33,7 @@ UI_LIB_SRC := $(CORE_DIR)/Object.cpp \
               $(UI_DIR)/UI.cpp \
               $(UI_DIR)/Button.cpp \
               $(UI_DIR)/Checkbox.cpp \
+              $(UI_DIR)/Label.cpp \
               $(UI_DIR)/Slider.cpp \
               $(UI_DIR)/Dropdown.cpp \
               $(UI_DIR)/FlexBox.cpp \
