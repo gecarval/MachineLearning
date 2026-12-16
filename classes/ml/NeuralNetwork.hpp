@@ -114,7 +114,7 @@ class NeuralNetwork {
 	// ── Serialization ──────────────────────────────────────────────────────
 	static nlohmann::json serialize(const NeuralNetwork &nn,
 									const std::string	&filename) noexcept;
-	static NeuralNetwork  deserialize(const std::string &filename) noexcept;
+	static NeuralNetwork  deserialize(const std::string &filename);
 
   private:
 	// Shared body used by all constructors — allocates and initialises

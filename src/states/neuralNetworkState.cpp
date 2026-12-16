@@ -79,7 +79,7 @@ static void inputHandler(Machine &machine, bool mouseOverUI) {
 	if (IsKeyPressed(KEY_L)) {
 		try {
 			machine.NN = NeuralNetwork::deserialize("NeuralNetwork.json");
-		} catch (const std::runtime_error &error) {
+		} catch (const std::exception &error) {
 			std::cerr << "[WARNING]" << std::endl;
 			std::cerr << error.what() << std::endl;
 		}

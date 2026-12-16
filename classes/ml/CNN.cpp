@@ -575,13 +575,11 @@ ConvNeuralNetwork::serialize(const ConvNeuralNetwork &cnn,
 }
 
 ConvNeuralNetwork
-ConvNeuralNetwork::deserialize(const std::string &filename) noexcept {
+// Throws instead of returning an empty network; see NeuralNetwork.
+ConvNeuralNetwork::deserialize(const std::string &filename) {
 	std::ifstream file(filename);
-	if (!file.is_open()) {
-		std::cerr << "[ConvNN] Error: cannot open '" << filename
-				  << "' for reading\n";
-		return ConvNeuralNetwork();
-	}
+	if (!file.is_open())
+		throw std::runtime_error("cannot open '" + filename + "'");
 	nlohmann::json j;
 	file >> j;
 	file.close();
