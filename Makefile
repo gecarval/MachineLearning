@@ -47,10 +47,12 @@ ML_SRC := $(ML_DIR)/DMatrix.cpp \
           $(ML_DIR)/CNN.cpp
 
 # App: one file per screen
-SRC := $(SRC_DIR)/states/mainMenu.cpp \
+SRC := $(SRC_DIR)/ImageDataset.cpp \
+       $(SRC_DIR)/states/mainMenu.cpp \
        $(SRC_DIR)/states/perceptronState.cpp \
        $(SRC_DIR)/states/neuralNetworkState.cpp \
        $(SRC_DIR)/states/CNNState.cpp \
+       $(SRC_DIR)/states/freeTrainingState.cpp \
        $(SRC_DIR)/main.cpp
 
 # Include paths

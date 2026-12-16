@@ -5,4 +5,8 @@ machinelearn
 NeuralNetwork.json
 ConvNeuralNetwork.json
 traindata
+traindata_free
+__pycache__
+FreeCNN.json
+FreeCNN.classes.json
 **/*.d

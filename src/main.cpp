@@ -160,6 +160,9 @@ void updateState(Machine &machine) {
 		case STATE::GAME::CNN:
 			machine.state = handleCNNState(machine);
 			break;
+		case STATE::GAME::FREETRAINING:
+			machine.state = handleFreeTrainingState(machine);
+			break;
 		default:
 			TraceLog(LOG_WARNING, "Unknown state: %d, returning to main menu",
 					 machine.state);
