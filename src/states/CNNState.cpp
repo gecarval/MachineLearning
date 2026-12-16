@@ -612,7 +612,9 @@ void trainModel(Machine &machine, const int epoch) {
 				cancelTrainButton.update(GetMousePosition(), trainFocus);
 				cancelTrainButton.draw();
 
-				if (cancelled) {
+				// Training runs its own loop: the window's close button
+				// cancels it (and then closes the app).
+				if (cancelled || WindowShouldClose()) {
 					EndDrawing();
 					TraceLog(LOG_INFO, "Training cancelled");
 					return;
@@ -666,9 +668,20 @@ void convuluctionGallery(Machine &machine, std::vector<float> input) {
 		cnnState.canvas.position = galleryLayout.canvasPos;
 		drawCanvas(cnnState.canvas, galleryLayout.cellSize);
 		DrawText(
-			TextFormat("Filter: %d | Depth: %d", currentFilter, currentDepth),
+			TextFormat("Filter %d of %d  |  Depth %d of %d", currentFilter + 1,
+					   numFilters, currentDepth + 1, depth),
 			10, 10, 20, BLACK);
+		DrawText("What one convolution filter sees in your drawing.", 10, 36,
+				 16, DARKGRAY);
+		DrawText("Left / Right: change filter    Up / Down: change depth    "
+				 "Esc: back",
+				 10, GetScreenHeight() - 30, 16, DARKGRAY);
 		EndDrawing();
+
+		// The gallery runs its own loop: honour the window's close button.
+		if (WindowShouldClose()) {
+			break;
+		}
 
 		if (IsKeyPressed(KEY_RIGHT)) {
 			currentFilter = (currentFilter + 1) % numFilters;
@@ -814,7 +827,7 @@ static void handleKeyboardInput(Machine &machine) {
 				ConvNeuralNetwork::deserialize("ConvNeuralNetwork.json");
 			cnnState.isPredicting = false;
 			TraceLog(LOG_INFO, "Model loaded from CNN.json");
-		} catch (const std::runtime_error &error) {
+		} catch (const std::exception &error) {
 			TraceLog(LOG_WARNING, "Load failed: %s", error.what());
 		}
 	}
