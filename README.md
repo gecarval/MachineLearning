@@ -7,9 +7,9 @@
 Draw a digit and see a convolutional network trained on MNIST read it, live.
 
 <p>
-<img alt="C++17" src="https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white" />
-<img alt="raylib" src="https://img.shields.io/badge/raylib-graphics-black?logo=raylib" />
-<img alt="Dear ImGui" src="https://img.shields.io/badge/Dear%20ImGui-UI-4b8bbe" />
+<img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white" />
+<img alt="raylib" src="https://img.shields.io/badge/raylib-5.5-black?logo=raylib" />
+<img alt="raylib-cpp" src="https://img.shields.io/badge/raylib--cpp-UI-4b8bbe" />
 <img alt="MNIST" src="https://img.shields.io/badge/dataset-MNIST-orange" />
 <img alt="License" src="https://img.shields.io/github/license/gecarval/MachineLearning?color=green" />
 </p>
@@ -36,15 +36,15 @@ There's no PyTorch and no TensorFlow here. Every matrix multiply, convolution, p
 git clone https://github.com/gecarval/MachineLearning.git
 cd MachineLearning
 
-# 2. Build (raylib, ImGui and nlohmann/json are bundled)
-make
+# 2. Build (raylib, raylib-cpp and nlohmann/json are bundled)
+make -j"$(nproc)"
 
 # 3. Run
 ./machinelearn
 ```
 
-> **Requirements:** a C++17 compiler with OpenMP (`g++`), `make`, and an OpenGL-capable desktop (Linux/X11 or Wayland).
-> Extra make targets: `make debug` runs the app under Valgrind.
+> **Requirements:** a C++20 compiler with OpenMP (`g++`), `make`, and an OpenGL-capable desktop (Linux/X11 or Wayland).
+> Extra make targets: `make run`, `make re`, `make clean`, `make debug` (runs under Valgrind), `make help`.
 
 ### Optional: export MNIST for "Train on dataset"
 
@@ -83,7 +83,9 @@ A headless check uses the same CNN configuration as the app: 8 filters of 5×5, 
 
 ## 🎮 Controls
 
-Open a mode from the main menu with its button. `Space` opens the Perceptron and `Enter` opens the Neural Network. `Esc` always returns to the menu.
+Open a mode from the main menu with its button. `Space` opens the Perceptron and `Enter` opens the Neural Network. `Esc` returns to the menu (while you type a value in a slider, `Esc` cancels the typing instead). **Settings** has the window resolution and fullscreen.
+
+Panels with a title bar can be dragged by it and scaled with the grip in their bottom-right corner. Click a slider's number to type an exact value; `Enter` applies it.
 
 <table>
 <tr><th>🔷 CNN: digit recognition</th><th>🔸 Neural Network</th></tr>
@@ -102,7 +104,7 @@ Open a mode from the main menu with its button. `Space` opens the Perceptron and
 | `Ctrl+S` / `Ctrl+L` | Save / load the model |
 | `Ctrl+Shift+S` | Add the drawing to `traindata/` |
 | `Ctrl+T` | Train on `traindata/` |
-| **Epochs + / −** | Set the epochs for `Ctrl+T` |
+| **Training** panel | Epochs slider (1–100) for `Ctrl+T` |
 
 </td><td valign="top">
 
@@ -121,7 +123,9 @@ Open a mode from the main menu with its button. `Space` opens the Perceptron and
 | Input | Action |
 |---|---|
 | `T` | Train on the points |
-| `W A S D` | Move the view |
+| `W A S D` / middle drag | Move the view |
+| Mouse wheel | Zoom |
+| **Line Settings** panel | Inclination (m) and offset (d) of the target line |
 
 </td></tr>
 </table>
@@ -130,18 +134,25 @@ Open a mode from the main menu with its button. `Space` opens the Perceptron and
 
 ```
 MachineLearning/
-├── classes/            # The ML core: no graphics code in here
-│   ├── DMatrix         #   matrix and convolution library
-│   ├── Perceptron      #   linear classifier
-│   ├── NeuralNetwork   #   dense network + activations
-│   ├── CNN             #   conv layers → pooling → NeuralNetwork head
-│   └── ui/Button       #   raylib button widget
-├── srcs/
+├── src/
 │   ├── main.cpp        # window setup + network hyperparameters
+│   ├── Machine.hpp     # app state shared by the screens
 │   └── states/         # one file per screen (menu, perceptron, NN, CNN)
-├── includes/           # bundled raylib, Dear ImGui, nlohmann/json
+├── classes/
+│   ├── ml/             # The ML core: no graphics code in here
+│   │   ├── DMatrix     #   matrix and convolution library
+│   │   ├── Perceptron  #   linear classifier
+│   │   ├── NeuralNetwork # dense network + activations
+│   │   └── CNN         #   conv layers → pooling → NeuralNetwork head
+│   ├── core/           # Object, base class of the UI widgets
+│   └── ui/             # raylib UI library (panels, buttons, sliders...)
+├── include/            # raylib, raymath, rlgl, raylib-cpp, nlohmann/json
+├── lib/libraylib.a     # raylib 5.5, static
+├── licenses/           # raylib and raylib-cpp licenses (zlib)
 └── python_db/          # MNIST IDX files + IDX → PNG exporter
 ```
+
+The layout, Makefile and UI library come from [raylib-ui-template](https://github.com/gecarval/raylib-ui-template); see [`classes/ui/README.md`](classes/ui/README.md) for the widgets.
 
 ## 📐 How it works
 
