@@ -1,7 +1,6 @@
 **/*.swp
 **/*.o
 build
-imgui.ini
 machinelearn
 NeuralNetwork.json
 ConvNeuralNetwork.json
