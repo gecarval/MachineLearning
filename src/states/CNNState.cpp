@@ -1,4 +1,7 @@
+#include "Checkbox.hpp"
+#include "Dropdown.hpp"
 #include "FlexBox.hpp"
+#include "Label.hpp"
 #include "Machine.hpp"
 #include "Slider.hpp"
 
@@ -236,7 +239,9 @@ struct Layout {
 	static Layout calculate() {
 		Layout layout;
 
-		const int screenW = GetScreenWidth();
+		// Width left of the "Digit tools" panel on the right.
+		constexpr int RESERVED_RIGHT = 280;
+		const int	  screenW = GetScreenWidth() - RESERVED_RIGHT;
 		const int screenH = GetScreenHeight();
 
 		layout.cellSize = CanvasConfig::getCellSize();
@@ -317,6 +322,9 @@ static void drawCanvas(const Canvas &canvas, float cellSize) {
 	DrawRectangleLinesEx({pos.x, pos.y, canvasSize, canvasSize}, 2.0f, BLACK);
 }
 
+// Space for the "Prediction: N" headline above the bars.
+constexpr float PREDICTION_HEADER = 30.0f;
+
 static void drawPredictions(const std::vector<float> &predictions,
 							Vector2 position, bool compact) {
 	const float BAR_WIDTH = compact ? 150.0f : 200.0f;
@@ -336,12 +344,14 @@ static void drawPredictions(const std::vector<float> &predictions,
 		}
 	}
 
-	// Headline: the answer first, the full distribution below it.
+	// Headline: the answer first, the full distribution below it. (It used
+	// to sit 30px above the area, on top of the screen title.)
 	DrawText(TextFormat("Prediction: %d  (%.1f%%)", maxIdx, maxVal * 100.0f),
-			 position.x, position.y - 30, titleSize, DARKBLUE);
+			 position.x, position.y, titleSize, DARKBLUE);
 
 	for (int i = 0; i < 10; ++i) {
-		const float yPos = position.y + i * (BAR_HEIGHT + SPACING);
+		const float yPos =
+			position.y + PREDICTION_HEADER + i * (BAR_HEIGHT + SPACING);
 
 		// Draw label
 		DrawText(TextFormat("%d:", i), position.x, yPos + 6, labelSize, BLACK);
@@ -374,9 +384,10 @@ static void drawPredictions(const std::vector<float> &predictions,
 	}
 }
 
-static void handleCanvasInput(Canvas &canvas, float cellSize) {
+// Returns true when the drawing changed this frame.
+static bool handleCanvasInput(Canvas &canvas, float cellSize) {
 	if (!IsWindowFocused()) {
-		return;
+		return (false);
 	}
 
 	const Vector2	mousePos = GetMousePosition();
@@ -394,6 +405,7 @@ static void handleCanvasInput(Canvas &canvas, float cellSize) {
 		// that match the ink-diffusion characteristics of MNIST samples.
 		if (IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
 			canvas.paintPixelGaussian(gridX, gridY, 1.0f);
+			return (true);
 		}
 
 		// Erase with a hard square brush (right mouse button).
@@ -404,8 +416,10 @@ static void handleCanvasInput(Canvas &canvas, float cellSize) {
 					canvas.setPixel(gridX + dx, gridY + dy, 0.0f);
 				}
 			}
+			return (true);
 		}
 	}
+	return (false);
 }
 
 void loadTrainingData(
@@ -546,11 +560,20 @@ void DrawLoadingBar(int currentEpoch, int totalEpochs, int currentIndex,
 	if (graph.height > 40.0f) drawPredictionGraph(history, graph);
 }
 
-void trainModel(Machine &machine, const int epoch) {
+// What a dataset training run did, for the notice shown afterwards.
+struct TrainResult {
+	long  images = 0;	   // images in traindata/ (0: nothing to train on)
+	bool  cancelled = false;
+	float accuracy = 0.0f; // share guessed right during the last epoch
+};
+
+TrainResult trainModel(Machine &machine, const int epoch) {
+	TrainResult result;
 	std::vector<std::pair<std::vector<float>, std::vector<float>>> trainingData;
 	loadTrainingData(trainingData);
+	result.images = static_cast<long>(trainingData.size());
 	if (trainingData.empty()) {
-		return;
+		return (result);
 	}
 	// Randomize training data order for better training
 	std::shuffle(trainingData.begin(), trainingData.end(),
@@ -616,16 +639,28 @@ void trainModel(Machine &machine, const int epoch) {
 				// cancels it (and then closes the app).
 				if (cancelled || WindowShouldClose()) {
 					EndDrawing();
-					TraceLog(LOG_INFO, "Training cancelled");
-					return;
+					result.cancelled = true;
+					return (result);
 				}
 				EndDrawing();
 			}
 		}
 	}
+	// Mean accuracy over the last epoch's buckets.
+	const long first =
+		std::max<long>(0, static_cast<long>(history.accuracy.size()) -
+							  history.bucketsPerEpoch);
+	float sum = 0.0f;
+	for (long b = first; b < static_cast<long>(history.accuracy.size()); ++b)
+		sum += history.accuracy[b];
+	const long count = static_cast<long>(history.accuracy.size()) - first;
+	result.accuracy = count > 0 ? sum / count : 0.0f;
+	return (result);
 }
 
-void saveGrid(void) {
+// Saves the drawing as traindata/<label>/image_NNNNN.png; returns the file
+// name, or "" if it could not be written.
+std::string saveGrid(void) {
 	const std::string directory = "traindata/";
 	const std::string subdirectory = std::to_string(cnnState.currentLabel);
 	try {
@@ -637,6 +672,7 @@ void saveGrid(void) {
 		}
 	} catch (const std::exception &error) {
 		std::cerr << "ERROR: " << error.what() << std::endl;
+		return ("");
 	}
 	for (int number = 0; number < 100000; number++) {
 		// Pad to 5 digits to match loadTrainingData expectations.
@@ -646,9 +682,10 @@ void saveGrid(void) {
 			directory + subdirectory + "/image_" + pad + num + ".png";
 		if (!std::filesystem::exists(filename)) {
 			cnnState.canvas.exportImageCanvas(filename);
-			break;
+			return (std::filesystem::exists(filename) ? filename : "");
 		}
 	}
+	return ("");
 }
 
 void convuluctionGallery(Machine &machine, std::vector<float> input) {
@@ -702,24 +739,203 @@ void convuluctionGallery(Machine &machine, std::vector<float> input) {
 	cnnState.canvas.clear();
 }
 
-static int epoch = 1;
+static int		  epoch = 1;
+static bool		  livePredict = true;
+static const char *MODEL_FILE = "ConvNeuralNetwork.json";
 
-// Number of passes over traindata/ for Ctrl+T.
-static FlexBox &epochsPanel() {
-	constexpr float maxEpochs = 100.0f;
-	static FlexBox	panel("Training", raylib::Vector2());
-	static bool		built = false;
+// What the network sees: the drawing centred like MNIST digits. Works on a
+// copy, so the drawing never jumps under the pen.
+static std::vector<float> centredInput() {
+	Canvas copy = cnnState.canvas;
+	copy.centreDigit();
+	return (copy.toVector());
+}
+
+static bool canvasIsEmpty() {
+	for (float value : cnnState.canvas.toVector())
+		if (value > 0.01f) return (false);
+	return (true);
+}
+
+static void predict(Machine &machine) {
+	if (canvasIsEmpty()) {
+		cnnState.isPredicting = false;
+		return;
+	}
+	cnnState.predictions = machine.CNN.feedForward(centredInput());
+	cnnState.isPredicting = cnnState.predictions.size() == 10;
+}
+
+static void clearCanvas() {
+	cnnState.canvas.clear();
+	cnnState.isPredicting = false;
+}
+
+static void trainOnDrawing(Machine &machine) {
+	if (canvasIsEmpty())
+		return notify(machine, "Draw a digit first, then train on it", true);
+	const std::vector<float> input = centredInput();
+	std::vector<float>		 target(10, 0.0f);
+	target[cnnState.currentLabel] = 1.0f;
+	// A few passes so one drawing makes a visible difference.
+	for (int i = 0; i < 10; ++i) machine.CNN.train(input, target);
+	predict(machine);
+	notify(machine, TextFormat("Trained: this drawing is a %d",
+							   cnnState.currentLabel));
+}
+
+static void addToDataset(Machine &machine) {
+	if (canvasIsEmpty())
+		return notify(machine, "Draw a digit first, then add it", true);
+	const std::string file = saveGrid();
+	if (file.empty())
+		return notify(machine, "Could not write to traindata/", true);
+	notify(machine, TextFormat("Saved as %s", file.c_str()));
+}
+
+static void trainOnDataset(Machine &machine) {
+	const TrainResult result = trainModel(machine, epoch);
+	if (result.images == 0)
+		return notify(machine,
+					  "No dataset in traindata/: export MNIST with "
+					  "python_db/image.py (see README) or use 'Add to dataset'",
+					  true);
+	predict(machine);
+	if (result.cancelled)
+		return notify(machine, "Training cancelled");
+	notify(machine, TextFormat("Trained on %ld images x %d epoch(s): %.1f%% "
+							   "right in the last epoch",
+							   result.images, epoch, result.accuracy * 100.0f));
+}
+
+static void saveModel(Machine &machine) {
+	try {
+		ConvNeuralNetwork::serialize(machine.CNN, MODEL_FILE);
+		notify(machine, TextFormat("Model saved to %s", MODEL_FILE));
+	} catch (const std::exception &error) {
+		notify(machine, TextFormat("Save failed: %s", error.what()), true);
+	}
+}
+
+static void loadModel(Machine &machine) {
+	if (!std::filesystem::exists(MODEL_FILE))
+		return notify(
+			machine,
+			TextFormat("No saved model yet (%s): train one and Save", MODEL_FILE),
+			true);
+	try {
+		machine.CNN = ConvNeuralNetwork::deserialize(MODEL_FILE);
+		predict(machine);
+		notify(machine, TextFormat("Model loaded from %s", MODEL_FILE));
+	} catch (const std::exception &error) {
+		notify(machine, TextFormat("Load failed: %s", error.what()), true);
+	}
+}
+
+static void resetModel(Machine &machine) {
+	const float learnRate = machine.CNN.getClassifier().getLearnRate();
+	machine.CNN = ConvNeuralNetwork(
+		machine.CNN.getInputWidth(), machine.CNN.getInputHeight(),
+		machine.CNN.getNumFilters(), machine.CNN.getNumConvLayers(),
+		machine.CNN.getKernelSize(),
+		machine.CNN.getClassifier().getNumberOfHiddenNodes(),
+		machine.CNN.getClassifier().getNumberOfOutputsNodes(),
+		machine.CNN.getClassifier().getHiddenLayerLength());
+	machine.CNN.getClassifier().setLearnRate(learnRate);
+	predict(machine);
+	notify(machine, "Model reset: it has forgotten everything");
+}
+
+static void openGallery(Machine &machine) {
+	convuluctionGallery(machine, cnnState.canvas.toVector());
+}
+
+static std::vector<std::string> digitNames() {
+	std::vector<std::string> names;
+	for (int digit = 0; digit < 10; ++digit)
+		names.push_back(std::to_string(digit));
+	return (names);
+}
+
+static FlexBox &helpPanel() {
+	static FlexBox panel("How to use", raylib::Vector2());
+	static bool	   built = false;
 	if (!built) {
-		panel.add<Slider>(
-			"Epochs", 1.0f, maxEpochs, 1.0f,
-			[] { return static_cast<float>(epoch); },
-			[](float value) {
-				epoch = static_cast<int>(value);
-				TraceLog(LOG_INFO, "Epochs set to: %d", epoch);
-			},
-			raylib::Vector2(210, 36));
+		fillHelpPanel(
+			panel,
+			{"Draw a digit (0-9) in the black square with the left mouse "
+			 "button; the right button erases.",
+			 "The bars show how sure the network is about each digit. With "
+			 "'Live prediction' on they update as you draw.",
+			 "The network starts untrained, so its first guesses are "
+			 "random. Teach it: choose the correct answer and press 'Train on "
+			 "this drawing', or train on the MNIST dataset (export it into "
+			 "traindata/ as the README explains).",
+			 "Save keeps what it learned; Load brings it back next time."});
 		built = true;
 	}
+	return (panel);
+}
+
+static FlexBox &toolsPanel(Machine &machine) {
+	constexpr float			  width = 240.0f;
+	constexpr float			  gap = 6.0f;
+	constexpr raylib::Vector2 buttonSize(width, 26.0f);
+	constexpr raylib::Vector2 half((width - gap) / 2.0f, 26.0f);
+	static FlexBox panel("Digit tools", raylib::Vector2(),
+						 FlexBox::Direction::Column, 8.0f, gap);
+	static bool	   built = false;
+	if (built) return (panel);
+	auto row = [&]() -> FlexBox & {
+		return panel.add<FlexBox>("", raylib::Vector2(),
+								  FlexBox::Direction::Row, 0.0f, gap);
+	};
+	panel.add<Checkbox>(
+		"Live prediction", [] { return livePredict; },
+		[&machine](bool value) {
+			livePredict = value;
+			if (value) predict(machine);
+		},
+		raylib::Vector2(width, 22));
+	FlexBox &look = row();
+	look.add<Button>("Predict (P)", [&machine] { predict(machine); }, half);
+	look.add<Button>("Clear (C)", [] { clearCanvas(); }, half);
+	look.layout();
+	panel.add<Dropdown>(
+		"Correct answer (keys 0-9)", digitNames(),
+		[] { return static_cast<std::size_t>(cnnState.currentLabel); },
+		[](std::size_t index) {
+			cnnState.currentLabel = static_cast<int>(index);
+		},
+		raylib::Vector2(width, 44));
+	panel.add<Button>(
+		"Train on this drawing (T)", [&machine] { trainOnDrawing(machine); },
+		buttonSize);
+	panel.add<Button>(
+		"Add to dataset (Ctrl+Shift+S)", [&machine] { addToDataset(machine); },
+		buttonSize);
+	panel.add<Slider>(
+		"Epochs", 1.0f, 100.0f, 1.0f, [] { return static_cast<float>(epoch); },
+		[](float value) { epoch = static_cast<int>(value); },
+		raylib::Vector2(width, 36));
+	panel.add<Button>(
+		"Train on dataset (Ctrl+T)", [&machine] { trainOnDataset(machine); },
+		buttonSize);
+	FlexBox &files = row();
+	files.add<Button>("Save (Ctrl+S)", [&machine] { saveModel(machine); },
+					  half);
+	files.add<Button>("Load (Ctrl+L)", [&machine] { loadModel(machine); },
+					  half);
+	files.layout();
+	FlexBox &more = row();
+	more.add<Button>("Reset (R)", [&machine] { resetModel(machine); }, half);
+	more.add<Button>("Filters (H)", [&machine] { openGallery(machine); },
+					 half);
+	more.layout();
+	panel.add<Button>(
+		"Help", [] { helpPanel().setVisible(true); }, buttonSize);
+	panel.layout();
+	built = true;
 	return (panel);
 }
 
@@ -727,110 +943,29 @@ static void handleKeyboardInput(Machine &machine) {
 	if (!IsWindowFocused()) {
 		return;
 	}
-
-	// Clear canvas
-	if (IsKeyPressed(KEY_C)) {
-		cnnState.canvas.clear();
-		cnnState.isPredicting = false;
-		TraceLog(LOG_INFO, "Canvas cleared");
-	}
-
-	// Train current digit — centre first so the model sees MNIST-aligned input.
+	const bool ctrl = IsKeyDown(KEY_LEFT_CONTROL);
+	const bool shift = IsKeyDown(KEY_LEFT_SHIFT);
+	if (IsKeyPressed(KEY_C)) clearCanvas();
+	if (IsKeyPressed(KEY_P)) predict(machine);
+	if (IsKeyPressed(KEY_H)) openGallery(machine);
+	if (IsKeyPressed(KEY_R)) resetModel(machine);
 	if (IsKeyPressed(KEY_T)) {
-		cnnState.canvas.centreDigit();
-		std::vector<float> input = cnnState.canvas.toVector();
-		std::vector<float> target(10, 0.0f);
-		target[cnnState.currentLabel] = 1.0f;
-
-		// Train multiple times for better learning
-		for (int i = 0; i < 10; ++i) {
-			machine.CNN.train(input, target);
-		}
-		TraceLog(LOG_INFO, "Trained digit: %d", cnnState.currentLabel);
+		if (ctrl) trainOnDataset(machine);
+		else trainOnDrawing(machine);
 	}
-
-	if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyDown(KEY_LEFT_SHIFT) &&
-		IsKeyPressed(KEY_S)) {
-		TraceLog(LOG_INFO, "Saved grid for training.");
-		saveGrid();
+	if (IsKeyPressed(KEY_S) && ctrl) {
+		if (shift) addToDataset(machine);
+		else saveModel(machine);
 	}
-
-	if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_T)) {
-		trainModel(machine, epoch);
-		TraceLog(LOG_INFO, "Trained digit: %d", epoch);
-	}
-
-	// Conv on Grid Gallery
-	if (IsKeyPressed(KEY_H)) {
-		std::vector<float> input = cnnState.canvas.toVector();
-		convuluctionGallery(machine, input);
-		TraceLog(LOG_INFO, "Applied convolution on canvas");
-	}
-
-	// Predict — centre digit first so inference matches MNIST layout,
-	// then run the network.
-	if (IsKeyPressed(KEY_P)) {
-		cnnState.canvas.centreDigit();
-		std::vector<float> input = cnnState.canvas.toVector();
-		cnnState.predictions = machine.CNN.feedForward(input);
-		cnnState.isPredicting = true;
-
-		// Find best prediction
-		int	  maxIdx = 0;
-		float maxVal = cnnState.predictions[0];
-		for (int i = 1; i < 10; ++i) {
-			if (cnnState.predictions[i] > maxVal) {
-				maxVal = cnnState.predictions[i];
-				maxIdx = i;
-			}
-		}
-		TraceLog(LOG_INFO, "Predicted: %d (%.1f%% confidence)", maxIdx,
-				 maxVal * 100);
-	}
-
-	// Reset network
-	if (IsKeyPressed(KEY_R)) {
-		const float learnRate = machine.CNN.getClassifier().getLearnRate();
-		machine.CNN = ConvNeuralNetwork(
-			machine.CNN.getInputWidth(), machine.CNN.getInputHeight(),
-			machine.CNN.getNumFilters(), machine.CNN.getNumConvLayers(),
-			machine.CNN.getKernelSize(),
-			machine.CNN.getClassifier().getNumberOfHiddenNodes(),
-			machine.CNN.getClassifier().getNumberOfOutputsNodes(),
-			machine.CNN.getClassifier().getHiddenLayerLength());
-		machine.CNN.getClassifier().setLearnRate(learnRate);
-		cnnState.isPredicting = false;
-		TraceLog(LOG_INFO, "CNN network reset");
-	}
-
-	// Change current label (0-9)
+	if (IsKeyPressed(KEY_L) && ctrl) loadModel(machine);
 	for (int i = KEY_ZERO; i <= KEY_NINE; ++i) {
-		if (IsKeyPressed(i)) {
-			cnnState.currentLabel = i - KEY_ZERO;
-			TraceLog(LOG_INFO, "Current label: %d", cnnState.currentLabel);
-		}
+		if (IsKeyPressed(i)) cnnState.currentLabel = i - KEY_ZERO;
 	}
+}
 
-	// Save/Load model
-	if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_S)) {
-		try {
-			ConvNeuralNetwork::serialize(machine.CNN, "ConvNeuralNetwork.json");
-			TraceLog(LOG_INFO, "Model saved to CNN.json");
-		} catch (const std::exception &error) {
-			TraceLog(LOG_ERROR, "Save failed: %s", error.what());
-		}
-	}
-
-	if (IsKeyDown(KEY_LEFT_CONTROL) && IsKeyPressed(KEY_L)) {
-		try {
-			machine.CNN =
-				ConvNeuralNetwork::deserialize("ConvNeuralNetwork.json");
-			cnnState.isPredicting = false;
-			TraceLog(LOG_INFO, "Model loaded from CNN.json");
-		} catch (const std::exception &error) {
-			TraceLog(LOG_WARNING, "Load failed: %s", error.what());
-		}
-	}
+// One line of guidance text.
+static void drawHint(const char *text, float x, float y, int size, Color color) {
+	DrawText(text, static_cast<int>(x), static_cast<int>(y), size, color);
 }
 
 int handleCNNState(Machine &machine) {
@@ -838,32 +973,33 @@ int handleCNNState(Machine &machine) {
 		return STATE::MENU::MAIN;
 	}
 
-	FlexBox				 &epochs = epochsPanel();
-	Button				 &back = backButton(machine);
-	const raylib::Vector2 mouse = GetMousePosition();
+	FlexBox			  &tools = toolsPanel(machine);
+	FlexBox			  &help = helpPanel();
+	static PanelAnchor toolsAnchor;
+	static PanelAnchor helpAnchor;
 	// Top-right, under the Back button; draggable between resizes.
-	static PanelAnchor anchor;
-	anchor.apply(epochs, [](raylib::Vector2 size) {
+	toolsAnchor.apply(tools, [](raylib::Vector2 size) {
 		return raylib::Vector2(GetScreenWidth() - size.x - 10.0f, 52.0f);
 	});
-	bool mouseOverUI = back.update(mouse, machine.focus);
-	if (epochs.update(mouse, machine.focus)) mouseOverUI = true;
+	// Left of the tools, over the (still empty) prediction area.
+	helpAnchor.apply(help, [&tools](raylib::Vector2 size) {
+		return raylib::Vector2(
+			GetScreenWidth() - tools.getSize().x - size.x - 20.0f, 140.0f);
+	});
+	Button				 &back = backButton(machine);
+	const raylib::Vector2 mouse = GetMousePosition();
+	bool				  mouseOverUI = back.update(mouse, machine.focus);
+	if (help.update(mouse, machine.focus)) mouseOverUI = true;
+	if (tools.update(mouse, machine.focus)) mouseOverUI = true;
 
-	// Compute layout ONCE per frame — this is the single source of truth for
-	// cell size and canvas position. Nothing else may call
-	// GetScreenWidth/Height or getCellSize() independently this frame.
+	// Compute layout ONCE per frame: the single source of truth for cell
+	// size and canvas position, so input and drawing agree.
 	const Layout layout = Layout::calculate();
-
-	// Always keep canvas position in sync with the current layout.
-	// This handles window resizes automatically without any flag machinery.
-	// The position is updated BEFORE input handling so the mouse coordinate
-	// conversion in handleCanvasInput uses the exact same position that will
-	// be used for rendering — the canvas never moves under the cursor.
 	cnnState.canvas.position = layout.canvasPos;
 
-	// Handle input — pass layout.cellSize so input and render use identical
-	// values.
-	if (!mouseOverUI) handleCanvasInput(cnnState.canvas, layout.cellSize);
+	const bool drew =
+		!mouseOverUI && handleCanvasInput(cnnState.canvas, layout.cellSize);
+	if (drew && livePredict) predict(machine);
 	if (!isTyping(machine)) handleKeyboardInput(machine);
 
 	// Render
@@ -871,50 +1007,47 @@ int handleCNNState(Machine &machine) {
 	ClearBackground(RAYWHITE);
 
 	// Title
-	constexpr char TITLE[] = "Digit Recognition Training";
+	constexpr char TITLE[] = "Digit Recognition";
 	const int	   titleSize = std::max(20, GetScreenWidth() / 40);
 	const int	   titleWidth = MeasureText(TITLE, titleSize);
 	DrawText(TITLE, (GetScreenWidth() - titleWidth) / 2, layout.titleY,
 			 titleSize, BLACK);
 
-	// Draw canvas
 	drawCanvas(cnnState.canvas, layout.cellSize);
 
-	// Draw predictions
+	// Predictions, or what to do to get some.
+	const Vector2 &pred = layout.predictionPos;
 	if (cnnState.isPredicting) {
-		drawPredictions(cnnState.predictions, layout.predictionPos,
+		drawPredictions(cnnState.predictions, pred,
 						!layout.showPredictionsSide);
+		const float legendY = pred.y + PREDICTION_HEADER +
+							  10 * (layout.showPredictionsSide ? 35.0f : 28.0f) +
+							  6;
+		drawHint("Green: the answer you chose", pred.x, legendY, 14,
+				 DARKGREEN);
+		drawHint("Orange: the network's best guess", pred.x, legendY + 18, 14,
+				 ORANGE);
+	} else {
+		drawHint("Draw a digit in the black square.", pred.x, pred.y, 18,
+				 DARKGRAY);
+		drawHint(livePredict ? "The network's guesses will appear here."
+							 : "Then press Predict (P).",
+				 pred.x, pred.y + 26, 16, GRAY);
 	}
 
-	// Instructions
-	const int	   instrSize = std::max(14, GetScreenWidth() / 60);
+	// Short reminder at the bottom; every action is also a button.
+	const int	   instrSize = std::max(14, GetScreenWidth() / 70);
 	const Vector2 &instrPos = layout.instructionPos;
-	const float	   lineSpacing = instrSize + 8;
+	DrawText(TextFormat("Correct answer: %d", cnnState.currentLabel),
+			 instrPos.x, instrPos.y, instrSize + 2, DARKGREEN);
+	drawHint("Left mouse: draw    Right mouse: erase    Esc: back to the menu",
+			 instrPos.x, instrPos.y + instrSize + 10, instrSize, DARKGRAY);
 
-	DrawText(TextFormat("Current Label: %d", cnnState.currentLabel), instrPos.x,
-			 instrPos.y, instrSize + 2, DARKGREEN);
-	// Grouped hints: "what" in a muted colour, keys in a stronger one.
-	struct Hint {
-		const char *group;
-		const char *keys;
-	};
-	static constexpr Hint HINTS[] = {
-		{"Draw   ", "LMB draw  |  RMB erase  |  C clear  |  0-9 pick label"},
-		{"Model  ",
-		 "P predict  |  T train on drawing  |  R reset  |  H gallery"},
-		{"Files  ", "Ctrl+S save AI  |  Ctrl+L load AI  |  Ctrl+Shift+S add to "
-					"dataset  |  Ctrl+T train on dataset"},
-	};
-	for (size_t i = 0; i < sizeof(HINTS) / sizeof(HINTS[0]); ++i) {
-		const float y = instrPos.y + lineSpacing * static_cast<float>(i + 1);
-		DrawText(HINTS[i].group, instrPos.x, y, instrSize, GRAY);
-		DrawText(HINTS[i].keys, instrPos.x + MeasureText("Model  ", instrSize),
-				 y, instrSize, DARKGRAY);
-	}
-
-	// Back button + epoch control
+	tools.draw();
+	tools.drawOverlay();
+	help.draw();
 	back.draw();
-	epochs.draw();
+	drawNotice(machine);
 
 	DrawFPS(drawFpsPos.x, drawFpsPos.y);
 
