@@ -560,8 +560,10 @@ void drawPredictions(Rectangle area) {
 				 BLACK);
 		y += 24;
 	}
-	DrawText("Green: the right answer    Orange: the network's guess", area.x,
-			 y + 4, 14, GRAY);
+	DrawText(area.width < 360 ? "Green: right   Orange: guess"
+							  : "Green: the right answer    Orange: the "
+								"network's guess",
+			 area.x, y + 4, 14, GRAY);
 }
 
 void drawLoading(Rectangle area) {
@@ -609,15 +611,17 @@ void drawPhotoArea(Rectangle area) {
 	drawTexture(state.photo, {area.x, area.y + 24, area.width, photoHeight});
 
 	const float bottom = area.y + 24 + photoHeight + 12;
-	const float seenSize = std::min(128.0f, area.y + area.height - bottom - 20);
+	const float height = area.y + area.height - bottom;
+	if (area.width < 420) // small window: bars only, full width
+		return drawPredictions({area.x, bottom, area.width, height});
+	const float seenSize = std::min(128.0f, height - 20);
 	const char *seenLabel = "Network's view";
 	DrawText(seenLabel, area.x, bottom, 14, DARKGRAY);
 	if (seenSize > 16)
 		drawTexture(state.seen, {area.x, bottom + 18, seenSize, seenSize});
 	const float barsX =
 		std::max(seenSize, static_cast<float>(MeasureText(seenLabel, 14))) + 24;
-	drawPredictions({area.x + barsX, bottom, area.width - barsX,
-					 area.y + area.height - bottom});
+	drawPredictions({area.x + barsX, bottom, area.width - barsX, height});
 }
 
 void handleDroppedFile(Machine &machine) {
