@@ -7,8 +7,8 @@ static const unsigned int pointRadius = 5;
 static const Color		  pointColor = BLACK;
 
 static void inputHandler(Machine &machine, bool mouseOverUI) {
-	const float	  walkSpeed = 20.0f / machine.camera.zoom;
-	const float	  zoomDelta = GetMouseWheelMove() * machine.camera.zoom * 0.1f;
+	const float walkSpeed = 20.0f / machine.camera.zoom;
+	const float zoomDelta = GetMouseWheelMove() * machine.camera.zoom * 0.1f;
 	const raylib::Vector2 mousePan =
 		raylib::Vector2(GetMouseDelta()) / machine.camera.zoom;
 	static const float minZoom = 0.1f;
@@ -39,7 +39,7 @@ static void inputHandler(Machine &machine, bool mouseOverUI) {
 		const size_t size = machine.points.size();
 		for (size_t i = 0; i < size; i++) {
 			const raylib::Vector2 &inputArray = machine.points[i];
-			const int	   desired = machine.desired[i];
+			const int			   desired = machine.desired[i];
 			machine.brain.train(inputArray, i, desired);
 		}
 	}
@@ -71,19 +71,23 @@ static FlexBox &linePanel(Machine &machine) {
 
 void renderPerceptron(Machine &machine) {
 	// Constants for layout
-	static const float	 thickness = 1.5f;
+	static const float			 thickness = 1.5f;
 	static const raylib::Vector2 mockTest;
 
 	// Position in top-right corner
 	const raylib::Vector2 perceptronOffset =
 		raylib::Vector2(GetScreenWidth() - 250.0f, 50.0f);
-	const raylib::Vector2 perceptronCenter = raylib::Vector2(10.0f, 10.0f) + perceptronOffset;
-	const float	  perceptronRadius = 15.0f;
+	const raylib::Vector2 perceptronCenter =
+		raylib::Vector2(10.0f, 10.0f) + perceptronOffset;
+	const float perceptronRadius = 15.0f;
 
 	// Increased spacing for input/output lines
-	const raylib::Vector2 w0LineOffset = raylib::Vector2(perceptronRadius * -4, 30);
-	const raylib::Vector2 w1LineOffset = raylib::Vector2(perceptronRadius * -4, -30);
-	const raylib::Vector2 yLineOffset = raylib::Vector2(perceptronRadius * 4, 0);
+	const raylib::Vector2 w0LineOffset =
+		raylib::Vector2(perceptronRadius * -4, 30);
+	const raylib::Vector2 w1LineOffset =
+		raylib::Vector2(perceptronRadius * -4, -30);
+	const raylib::Vector2 yLineOffset =
+		raylib::Vector2(perceptronRadius * 4, 0);
 	const raylib::Vector2 w0LinePos = perceptronCenter + w0LineOffset;
 	const raylib::Vector2 w1LinePos = perceptronCenter + w1LineOffset;
 	const raylib::Vector2 yLinePos = perceptronCenter + yLineOffset;
@@ -171,8 +175,8 @@ void DrawAxis(Machine &machine) {
 void DrawPoints(Machine &machine) {
 	for (size_t i = 0; i < machine.points.size(); i++) {
 		const raylib::Vector2 center = machine.points[i];
-		const int	  desired = machine.desired[i];
-		const int	  guess = machine.brain.feedFoward(&center, 1);
+		const int			  desired = machine.desired[i];
+		const int			  guess = machine.brain.feedFoward(&center, 1);
 		if (desired == 1)
 			DrawCircleLinesV(center, pointRadius + 1, pointColor);
 		else
@@ -196,10 +200,10 @@ int handlePerceptronState(Machine &machine) {
 	SetExitKey(0);
 	if (!isTyping(machine) && IsKeyPressed(KEY_ESCAPE))
 		return (STATE::MENU::MAIN);
-	FlexBox			 &panel = linePanel(machine);
-	Button			 &back = backButton(machine);
+	FlexBox				 &panel = linePanel(machine);
+	Button				 &back = backButton(machine);
 	const raylib::Vector2 mouse = GetMousePosition();
-	bool			  mouseOverUI = back.update(mouse, machine.focus);
+	bool				  mouseOverUI = back.update(mouse, machine.focus);
 	if (panel.update(mouse, machine.focus)) mouseOverUI = true;
 	inputHandler(machine, mouseOverUI);
 	BeginDrawing();

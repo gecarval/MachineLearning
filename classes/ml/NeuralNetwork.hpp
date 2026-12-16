@@ -1,8 +1,8 @@
 #ifndef NEURALNETWORK_HPP
 #define NEURALNETWORK_HPP
 
-#include "json.hpp"
 #include "./DMatrix.hpp"
+#include "json.hpp"
 #include <fstream>
 #include <functional>
 

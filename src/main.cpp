@@ -13,10 +13,10 @@ float calcDeclive(float m, float x, float d) {
 Button &backButton(Machine &machine) {
 	constexpr float margin = 10.0f;
 	static Button	button(
-		  "Back", [&machine]() { machine.state = STATE::MENU::MAIN; },
-		  raylib::Vector2(100, 32));
-	button.setPosition(
-		raylib::Vector2(GetScreenWidth() - button.getSize().x - margin, margin));
+		"Back", [&machine]() { machine.state = STATE::MENU::MAIN; },
+		raylib::Vector2(100, 32));
+	button.setPosition(raylib::Vector2(
+		GetScreenWidth() - button.getSize().x - margin, margin));
 	return (button);
 }
 

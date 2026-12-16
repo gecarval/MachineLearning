@@ -10,8 +10,9 @@ constexpr float			  BUTTON_SPACING = 10.0f;
 constexpr float			  MENU_PADDING = 0.0f;
 
 // Available resolutions
-static const std::vector<Resolution> RESOLUTIONS = {
-	{1920, 1080}, {1600, 900}, {1440, 900}, {1366, 768}, {1280, 720}, {800, 600}};
+static const std::vector<Resolution> RESOLUTIONS = {{1920, 1080}, {1600, 900},
+													{1440, 900},  {1366, 768},
+													{1280, 720},  {800, 600}};
 
 static std::vector<std::string> resolutionNames() {
 	std::vector<std::string> names;
@@ -44,7 +45,7 @@ static void drawTitle(const char *title) {
 
 // Titled so it has a dark background: labels are light text.
 static FlexBox &settingsMenu(Machine &mch) {
-	static FlexBox menu("Display", raylib::Vector2());
+	static FlexBox	   menu("Display", raylib::Vector2());
 	static std::size_t resolutionIndex = currentResolution();
 	static bool		   built = false;
 	if (!built) {

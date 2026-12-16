@@ -1,7 +1,8 @@
 #include "Perceptron.hpp"
 
 Perceptron::Perceptron()
-	: bias(BIAS), learnRate(LEARNRATE), weight(new raylib::Vector2[1]), weightLen(1) {
+	: bias(BIAS), learnRate(LEARNRATE), weight(new raylib::Vector2[1]),
+	  weightLen(1) {
 	static const float decimal = DECIMAL;
 	for (size_t i = 0; i < this->weightLen; i++) {
 		this->weight[i].x = GetRandomValue(decimal, decimal) / decimal;
@@ -22,8 +23,8 @@ Perceptron::Perceptron(const size_t weightLen)
 }
 
 Perceptron::Perceptron(const size_t weightLen, const float newBias)
-	: bias(newBias), learnRate(LEARNRATE), weight(new raylib::Vector2[weightLen]),
-	  weightLen(1) {
+	: bias(newBias), learnRate(LEARNRATE),
+	  weight(new raylib::Vector2[weightLen]), weightLen(1) {
 	static const float decimal = DECIMAL;
 	for (size_t i = 0; i < this->weightLen; i++) {
 		this->weight[i].x = GetRandomValue(decimal, decimal) / decimal;
@@ -34,8 +35,8 @@ Perceptron::Perceptron(const size_t weightLen, const float newBias)
 
 Perceptron::Perceptron(const size_t weightLen, const float newBias,
 					   const float newLearnRate)
-	: bias(newBias), learnRate(newLearnRate), weight(new raylib::Vector2[weightLen]),
-	  weightLen(1) {
+	: bias(newBias), learnRate(newLearnRate),
+	  weight(new raylib::Vector2[weightLen]), weightLen(1) {
 	static const float decimal = DECIMAL;
 	for (size_t i = 0; i < this->weightLen; i++) {
 		this->weight[i].x = GetRandomValue(decimal, decimal) / decimal;
@@ -68,7 +69,7 @@ Perceptron &Perceptron::operator=(const Perceptron &other) {
 }
 
 float Perceptron::feedFoward(const raylib::Vector2 *inputArray,
-							 const size_t	len) const {
+							 const size_t			len) const {
 	raylib::Vector2 vecsum;
 	for (size_t i = 0; i < len; i++) vecsum += inputArray[i] * this->weight[i];
 	const float wbias = this->bias * this->biasWeight;
@@ -109,7 +110,8 @@ float Perceptron::getWeightedX1(const float	 x1,
 	return (x1 * this->weight[weightIndex].y);
 }
 
-void Perceptron::setWeightAt(const raylib::Vector2 &newWeight, const size_t index) {
+void Perceptron::setWeightAt(const raylib::Vector2 &newWeight,
+							 const size_t			index) {
 	if (index >= this->weightLen)
 		this->weight[this->weightLen - 1] = newWeight;
 	else

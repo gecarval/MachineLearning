@@ -19,11 +19,11 @@
 
 class Perceptron {
   private:
-	float	 bias;
-	float	 biasWeight;
-	float	 learnRate;
+	float			 bias;
+	float			 biasWeight;
+	float			 learnRate;
 	raylib::Vector2 *weight;
-	size_t	 weightLen;
+	size_t			 weightLen;
 
   protected:
 	virtual float activate(const float sum) const;
@@ -37,20 +37,20 @@ class Perceptron {
 						const float newLearnRate);
 	explicit Perceptron(const Perceptron &other);
 	Perceptron &operator=(const Perceptron &other);
-	float		feedFoward(const raylib::Vector2 *inputArray, const size_t len) const;
-	void		train(const raylib::Vector2 &inputArray, const size_t index,
-					  const float desired);
-	float		getWeightedX0(const float x0, const size_t weightIndex) const;
-	float		getWeightedX1(const float x1, const size_t weightIndex) const;
-	void		setWeightAt(const raylib::Vector2 &newWeight, const size_t index);
+	float feedFoward(const raylib::Vector2 *inputArray, const size_t len) const;
+	void  train(const raylib::Vector2 &inputArray, const size_t index,
+				const float desired);
+	float getWeightedX0(const float x0, const size_t weightIndex) const;
+	float getWeightedX1(const float x1, const size_t weightIndex) const;
+	void  setWeightAt(const raylib::Vector2 &newWeight, const size_t index);
 	const raylib::Vector2 &getWeightAt(const size_t index) const;
-	void		   setBias(const float newBiasWeight);
-	float		   getBias(void) const;
-	void		   setBiasWeight(const float newBias);
-	float		   getBiasWeight(void) const;
-	void		   setLearnRate(const float newLearnRate);
-	float		   getLearnRate(void) const;
-	size_t		   getWeightLen(void) const;
+	void				   setBias(const float newBiasWeight);
+	float				   getBias(void) const;
+	void				   setBiasWeight(const float newBias);
+	float				   getBiasWeight(void) const;
+	void				   setLearnRate(const float newLearnRate);
+	float				   getLearnRate(void) const;
+	size_t				   getWeightLen(void) const;
 };
 
 #endif

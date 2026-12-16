@@ -561,7 +561,7 @@ void trainModel(Machine &machine, const int epoch) {
 	Button cancelTrainButton(
 		"Cancel", [&cancelled]() { cancelled = true; },
 		raylib::Vector2(100, 30));
-	const long itemCount = static_cast<long>(trainingData.size());
+	const long	 itemCount = static_cast<long>(trainingData.size());
 	TrainHistory history;
 	// ~25 points per epoch, at least one image per point
 	history.bucketSize = std::max<long>(1, itemCount / 600);
@@ -826,8 +826,8 @@ int handleCNNState(Machine &machine) {
 		return STATE::MENU::MAIN;
 	}
 
-	FlexBox	  &epochs = epochsPanel();
-	Button	  &back = backButton(machine);
+	FlexBox				 &epochs = epochsPanel();
+	Button				 &back = backButton(machine);
 	const raylib::Vector2 mouse = GetMousePosition();
 	// Top-right, under the Back button; draggable between resizes.
 	static PanelAnchor anchor;
