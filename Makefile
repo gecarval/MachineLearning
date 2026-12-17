@@ -48,6 +48,7 @@ ML_SRC := $(ML_DIR)/DMatrix.cpp \
 
 # App: one file per screen
 SRC := $(SRC_DIR)/ImageDataset.cpp \
+       $(SRC_DIR)/NetworkDesign.cpp \
        $(SRC_DIR)/states/mainMenu.cpp \
        $(SRC_DIR)/states/perceptronState.cpp \
        $(SRC_DIR)/states/neuralNetworkState.cpp \
