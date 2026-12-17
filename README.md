@@ -154,7 +154,8 @@ The drawing is centred like MNIST digits before the network sees it, on a copy: 
 
 | Input | Action |
 |---|---|
-| **Data & network** panel | Photos per class, reload, input size, filters, hidden neurons, learning rate, New network |
+| **Data & network** panel | Photos per class, reload, input size |
+| `N` or **Design network** | The same design panel as Digit Recognition: conv layers, filters, kernel size, classifier layers and neurons, every activation and both learning rates |
 | **Epochs**, **Train** or `T` | Train, with a progress screen (Cancel or `Esc` to stop) |
 | **Test another photo** | A held-out photo with the network's guess |
 | Drop an image file on the window | Classify your own image |
@@ -170,6 +171,7 @@ MachineLearning/
 │   ├── main.cpp        # window setup + network hyperparameters
 │   ├── Machine.hpp     # app state shared by the screens
 │   ├── ImageDataset    # photo folders → CNN inputs (Free Training)
+│   ├── NetworkDesign   # CNN design panel shared by the two CNN screens
 │   └── states/         # one file per screen (menu, perceptron, NN, CNN, free)
 ├── classes/
 │   ├── ml/             # The ML core: no graphics code in here
