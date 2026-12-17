@@ -11,6 +11,7 @@
 #include "Vector2.hpp"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
@@ -85,12 +86,17 @@ void	  updateDesired(Machine &machine);
 void	  notify(Machine &machine, const std::string &text, bool error = false);
 void	  drawNotice(const Machine &machine);
 void fillHelpPanel(FlexBox &panel, const std::vector<std::string> &paragraphs);
-Button &backButton(Machine &machine);
-bool	isTyping(const Machine &machine);
-int		handlePerceptronState(Machine &machine);
-int		handleNeuralNetworkState(Machine &machine);
-int		handleMenuState(Machine &machine);
-int		handleCNNState(Machine &machine);
-int		handleFreeTrainingState(Machine &machine);
+Button					 &backButton(Machine &machine);
+const std::vector<float> &learnRates();
+std::vector<std::string>  learnRateNames();
+std::size_t				  learnRateIndex(float rate);
+std::vector<std::string>  activationNames();
+std::size_t				  activationIndex(const std::string &name);
+bool					  isTyping(const Machine &machine);
+int						  handlePerceptronState(Machine &machine);
+int						  handleNeuralNetworkState(Machine &machine);
+int						  handleMenuState(Machine &machine);
+int						  handleCNNState(Machine &machine);
+int						  handleFreeTrainingState(Machine &machine);
 
 #endif

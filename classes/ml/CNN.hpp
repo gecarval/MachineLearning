@@ -28,7 +28,8 @@
 //   • Weight initialisation: He (Kaiming) uniform — N(0, sqrt(2/fanIn))
 //       fanIn = kernelSize² × inChannels(layer)
 //
-//   • Activation: LeakyReLU after every conv layer (slope = 1/100 for x < 0).
+//   • Activation after every conv layer: LeakyReLU by default, see
+//     setConvActivation().
 //
 //   • Pooling: single 2×2 max-pool applied ONCE after the last conv layer.
 //     Argmax positions are recorded during the training forward pass and used
@@ -41,7 +42,7 @@
 // Forward pass  (per layer l, per output filter f):
 //
 //   z[l][f]   = Σ_c  crossCorrelate( input[l][c],  K[l][f][c] )  +  b[l][f]
-//   a[l][f]   = LeakyReLU( z[l][f] )
+//   a[l][f]   = activation( z[l][f] )
 //
 // where crossCorrelate is DMatrix::kernelMult() — slides kernel over input
 // without flipping (standard industry convention).
@@ -49,7 +50,7 @@
 // ---------------------------------------------------------------------------
 // Backprop  (per layer l, deepest → shallowest):
 //
-//   delta[f]           =  errorMap[f]  ⊙  DLeakyReLU( z[l][f] )
+//   delta[f]           =  errorMap[f]  ⊙  activation'( z[l][f] )
 //
 //   dL/dK[l][f][c]     =  crossCorrelate( input[l][c],  delta[f] )
 //                       =  input[l][c].kernelMult( delta[f] )          [no
@@ -74,6 +75,8 @@ class ConvNeuralNetwork {
 	size_t numConvLayers; // number of stacked conv layers  (filtersDepth)
 	size_t kernelSize; // spatial size of every kernel (square: kSize × kSize)
 	float  convLearnRate;
+	float (*convActivate)(float) = LeakyReLU;
+	float (*convDeactivate)(float) = DLeakyReLU;
 
 	// ───────────Learnable parameters───────────
 
@@ -188,6 +191,13 @@ class ConvNeuralNetwork {
 
 	void  setConvLearnRate(float lr);
 	float getConvLearnRate() const;
+
+	bool		setConvActivation(const std::string &name);
+	std::string getConvActivationName() const;
+
+	// Side of the feature maps after `layers` valid convolutions and the
+	// final 2x2 pool; 0 if the combination does not fit the image.
+	static size_t pooledSide(size_t inputSide, size_t layers, size_t kSize);
 
 	size_t getInputWidth() const;
 	size_t getInputHeight() const;
