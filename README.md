@@ -79,7 +79,7 @@ Or make your own folders, e.g. `traindata_free/apple/` and `traindata_free/banan
 | | Module | What it does |
 |---|---|---|
 | 🔹 | **Perceptron** | Binary linear classifier that trains live on a 2D point cloud |
-| 🔸 | **Neural Network** | Fully connected, configurable depth, 8 activations (Sigmoid, Tanh, ReLU, LeakyReLU, SiLU, Linear, Step, Softmax), backprop with gradient clamping, JSON save and load |
+| 🔸 | **Neural Network** | Fully connected, configurable depth, 8 activations (Sigmoid, Tanh, ReLU, LeakyReLU, SiLU, Linear, Step, Softmax), backprop with gradient clamping, JSON save and load (activations included) |
 | 🔷 | **Conv Neural Network** | LeNet-style CNN with He init, 2×2 max pooling with argmax routing and a softmax classifier head. Learns MNIST digits |
 | 🐾 | **Free Training** | The CNN on your own photos: any number of classes, 64/96/128 px grayscale input, accuracy on held-out photos, drag and drop an image to classify it |
 | 🧮 | **DMatrix** | Hand-written matrix library: blocked matmul, valid/half/full convolution, cross-correlation, max/avg pooling |
@@ -119,6 +119,7 @@ Pick a model from the main menu; each one explains itself on screen. Every scree
 | **Epochs**, `Ctrl+T` | Train on `traindata/` |
 | `Ctrl+S` / `Ctrl+L` | Save / load the model |
 | `R` | Reset the network |
+| `N` | **Network design**: conv layers, filters, kernel size, conv activation, hidden layers, neurons, hidden activation, output (Softmax or any activation) and both learning rates |
 | `H` | Filter gallery (arrow keys to browse) |
 
 The drawing is centred like MNIST digits before the network sees it, on a copy: it never moves under the pen.
@@ -133,6 +134,7 @@ The drawing is centred like MNIST digits before the network sees it, on a copy: 
 | `↑` / `↓` or **Learning rate** | Raise / lower the learning rate |
 | `Ctrl+Z` / `D` | Undo the last point / delete all |
 | `R` | Reset the weights |
+| `N` | **Network design**: hidden layers, neurons per layer, hidden and output activations |
 | `S` / `L` | Save / load JSON |
 
 **🔹 Perceptron**
