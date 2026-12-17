@@ -75,6 +75,7 @@ ConvNeuralNetwork::ConvNeuralNetwork(const ConvNeuralNetwork &o)
 	: inputWidth(o.inputWidth), inputHeight(o.inputHeight),
 	  numFilters(o.numFilters), numConvLayers(o.numConvLayers),
 	  kernelSize(o.kernelSize), convLearnRate(o.convLearnRate),
+	  convActivate(o.convActivate), convDeactivate(o.convDeactivate),
 	  kernels(o.kernels), kernelBiases(o.kernelBiases),
 	  poolArgmax(o.poolArgmax), classifier(o.classifier) {
 }
@@ -87,6 +88,8 @@ ConvNeuralNetwork &ConvNeuralNetwork::operator=(const ConvNeuralNetwork &o) {
 		this->numConvLayers = o.numConvLayers;
 		this->kernelSize = o.kernelSize;
 		this->convLearnRate = o.convLearnRate;
+		this->convActivate = o.convActivate;
+		this->convDeactivate = o.convDeactivate;
 		this->kernels = o.kernels;
 		this->kernelBiases = o.kernelBiases;
 		this->poolArgmax = o.poolArgmax;
@@ -198,8 +201,8 @@ DMatrix ConvNeuralNetwork::forwardConv(const DMatrix &image) const {
 				z += currentMaps[c].kernelMult(this->kernels[l][f][c]);
 			z += this->kernelBiases[l][f];
 
-			// a = LeakyReLU(z)
-			z.map(LeakyReLU);
+			// a = activation(z)
+			z.map(convActivate);
 			nextMaps[f] = std::move(z);
 		}
 		currentMaps = std::move(nextMaps);
@@ -252,9 +255,9 @@ DMatrix ConvNeuralNetwork::forwardConvTrain(
 
 			preAct[l][f] = z; // save pre-activation for backprop chain rule
 
-			// a = LeakyReLU(z)
+			// a = activation(z)
 			DMatrix a(z);
-			a.map(LeakyReLU);
+			a.map(convActivate);
 			nextMaps[f] = std::move(a);
 		}
 		currentMaps = std::move(nextMaps);
@@ -342,10 +345,10 @@ void ConvNeuralNetwork::backwardConv(
 		std::vector<DMatrix> inputGrad(nIn);
 
 		for (size_t f = 0; f < this->numFilters; ++f) {
-			// ── a) Chain rule through LeakyReLU ──────────────────────────────
-			// delta = errorMap[f]  ⊙  DLeakyReLU( z[l][f] )
+			// ── a) Chain rule through the conv activation ────────────────────
+			// delta = errorMap[f]  ⊙  activation'( z[l][f] )
 			DMatrix deriv(preAct[ul][f]);
-			deriv.map(DLeakyReLU);
+			deriv.map(convDeactivate);
 			DMatrix delta(errorMaps[f]);
 			delta.multiply(deriv); // element-wise product
 
@@ -466,7 +469,7 @@ DMatrix ConvNeuralNetwork::getConvOnAFilterFunnel(const DMatrix &image,
 		for (size_t c = 1; c < nIn && c < currentMaps.size(); ++c)
 			z += currentMaps[c].kernelMult(this->kernels[l][filter][c]);
 		z += this->kernelBiases[l][filter];
-		z.map(LeakyReLU);
+		z.map(convActivate);
 
 		currentMaps = {std::move(z)};
 	}
@@ -495,6 +498,25 @@ void ConvNeuralNetwork::setConvLearnRate(float lr) {
 }
 float ConvNeuralNetwork::getConvLearnRate() const {
 	return this->convLearnRate;
+}
+
+bool ConvNeuralNetwork::setConvActivation(const std::string &name) {
+	const Activation *activation = findActivation(name);
+	if (!activation) return false;
+	this->convActivate = activation->activate;
+	this->convDeactivate = activation->derivative;
+	return true;
+}
+
+std::string ConvNeuralNetwork::getConvActivationName() const {
+	return activationName(this->convActivate);
+}
+
+size_t ConvNeuralNetwork::pooledSide(size_t inputSide, size_t layers,
+									 size_t kSize) {
+	const long side = static_cast<long>(inputSide) -
+					  static_cast<long>(layers) * static_cast<long>(kSize - 1);
+	return side > 0 ? static_cast<size_t>(side) / 2 : 0;
 }
 
 size_t ConvNeuralNetwork::getInputWidth() const {
@@ -541,6 +563,7 @@ ConvNeuralNetwork::serialize(const ConvNeuralNetwork &cnn,
 	j["numConvLayers"] = cnn.getNumConvLayers();
 	j["kernelSize"] = cnn.getKernelSize();
 	j["convLearnRate"] = cnn.getConvLearnRate();
+	j["convActivation"] = cnn.getConvActivationName();
 
 	const size_t nLayers = cnn.getNumConvLayers();
 	const size_t nFilters = cnn.getNumFilters();
@@ -596,6 +619,7 @@ ConvNeuralNetwork::deserialize(const std::string &filename) {
 	// the classifier will be overwritten by setClassifier below.
 	ConvNeuralNetwork cnn(imgW, imgH, nFilters, nConvLayers, kSz, 0, 0, 1);
 	cnn.setConvLearnRate(lr);
+	cnn.setConvActivation(j.value("convActivation", "LeakyReLU"));
 
 	for (size_t l = 0; l < nConvLayers; ++l) {
 		const size_t nIn = (l == 0) ? 1 : nFilters;
@@ -621,6 +645,8 @@ NeuralNetwork ConvNeuralNetwork::classifierFromJson(const nlohmann::json &j) {
 					 j.at("numberOfOutputNodes").get<size_t>(),
 					 j.at("hiddenLayerLen").get<size_t>());
 	nn.setLearnRate(j.at("learnRate").get<float>());
+	nn.setHiddenLayerActivation(j.value("hiddenActivation", ""));
+	nn.setOutputLayerActivation(j.value("outputActivation", ""));
 	// The CNN classifier is always trained with softmax; older saves may
 	// not carry the flag, so default to true instead of silently dropping it.
 	nn.enableSoftmax(j.value("useSoftmax", true));

@@ -41,6 +41,16 @@ float DLinear(float x);
 DMatrix Softmax(const DMatrix &x);
 DMatrix DSoftmax(const DMatrix &output, const DMatrix &error);
 
+struct Activation {
+	const char *name;
+	float (*activate)(float);
+	float (*derivative)(float);
+};
+
+const std::vector<Activation> &activations();
+const Activation			  *findActivation(const std::string &name);
+std::string					   activationName(float (*activate)(float));
+
 // ──────────────────────────── NeuralNetwork ───────────────────────────────
 
 class NeuralNetwork {
@@ -95,13 +105,18 @@ class NeuralNetwork {
 								  float (*deactivate)(float));
 	void enableSoftmax(bool enable);
 	void setLearnRate(float lr);
+	bool setHiddenLayerActivation(const std::string &name);
+	bool setOutputLayerActivation(const std::string &name);
 
 	// ── Accessors ──────────────────────────────────────────────────────────
-	float  getLearnRate() const;
-	size_t getHiddenLayerLength() const;
-	size_t getNumberOfInputsNodes() const;
-	size_t getNumberOfHiddenNodes() const;
-	size_t getNumberOfOutputsNodes() const;
+	float		getLearnRate() const;
+	size_t		getHiddenLayerLength() const;
+	size_t		getNumberOfInputsNodes() const;
+	size_t		getNumberOfHiddenNodes() const;
+	size_t		getNumberOfOutputsNodes() const;
+	bool		isSoftmax() const;
+	std::string getHiddenActivationName() const;
+	std::string getOutputActivationName() const;
 
 	DMatrix		  &getBiasAt(size_t index);
 	DMatrix		  &getWeightAt(size_t index);

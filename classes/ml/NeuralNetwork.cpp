@@ -113,6 +113,30 @@ float DLinear(const float /*x*/) {
 	return 1.0f;
 }
 
+const std::vector<Activation> &activations() {
+	static const std::vector<Activation> list = {
+		{"LeakyReLU", LeakyReLU, DLeakyReLU},
+		{"ReLU", ReLU, DReLU},
+		{"Sigmoid", Sigmoid, DSigmoid},
+		{"Tanh", Tanh, DTanh},
+		{"SiLU", SiLU, DSiLU},
+		{"Linear", Linear, DLinear},
+		{"Step", Step, DStep}};
+	return list;
+}
+
+const Activation *findActivation(const std::string &name) {
+	for (const Activation &activation : activations())
+		if (name == activation.name) return &activation;
+	return nullptr;
+}
+
+std::string activationName(float (*activate)(float)) {
+	for (const Activation &activation : activations())
+		if (activation.activate == activate) return activation.name;
+	return "Custom";
+}
+
 // ─── Softmax ──────────────────────────────────────────────────────────────
 
 DMatrix Softmax(const DMatrix &x) {
@@ -411,6 +435,20 @@ void NeuralNetwork::setOutputLayerActivation(float (*activate)(float),
 	OutputDeactivate = deactivate;
 }
 
+bool NeuralNetwork::setHiddenLayerActivation(const std::string &name) {
+	const Activation *activation = findActivation(name);
+	if (!activation) return false;
+	setHiddenLayerActivation(activation->activate, activation->derivative);
+	return true;
+}
+
+bool NeuralNetwork::setOutputLayerActivation(const std::string &name) {
+	const Activation *activation = findActivation(name);
+	if (!activation) return false;
+	setOutputLayerActivation(activation->activate, activation->derivative);
+	return true;
+}
+
 void NeuralNetwork::setLearnRate(const float lr) {
 	learnRate = lr;
 }
@@ -433,6 +471,15 @@ size_t NeuralNetwork::getNumberOfHiddenNodes() const {
 }
 size_t NeuralNetwork::getNumberOfOutputsNodes() const {
 	return numberOfOutputNodes;
+}
+bool NeuralNetwork::isSoftmax() const {
+	return useSoftmax;
+}
+std::string NeuralNetwork::getHiddenActivationName() const {
+	return activationName(HiddenActivate);
+}
+std::string NeuralNetwork::getOutputActivationName() const {
+	return activationName(OutputActivate);
 }
 
 DMatrix &NeuralNetwork::getBiasAt(const size_t index) {
@@ -461,6 +508,8 @@ nlohmann::json NeuralNetwork::serialize(const NeuralNetwork &nn,
 	j["numberOfOutputNodes"] = nn.numberOfOutputNodes;
 	j["hiddenLayerLen"] = nn.hiddenLayerLen;
 	j["useSoftmax"] = nn.useSoftmax;
+	j["hiddenActivation"] = nn.getHiddenActivationName();
+	j["outputActivation"] = nn.getOutputActivationName();
 
 	for (size_t i = 0; i <= nn.hiddenLayerLen; ++i) {
 		for (size_t r = 0; r < nn.weight[i].getRowLength(); ++r)
@@ -499,6 +548,8 @@ NeuralNetwork NeuralNetwork::deserialize(const std::string &filename) {
 					 j.at("hiddenLayerLen").get<size_t>());
 
 	nn.setLearnRate(j.at("learnRate").get<float>());
+	nn.setHiddenLayerActivation(j.value("hiddenActivation", ""));
+	nn.setOutputLayerActivation(j.value("outputActivation", ""));
 	if (j.contains("useSoftmax"))
 		nn.enableSoftmax(j.at("useSoftmax").get<bool>());
 
