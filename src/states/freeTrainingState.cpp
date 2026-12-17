@@ -3,6 +3,7 @@
 #include "ImageDataset.hpp"
 #include "Label.hpp"
 #include "Machine.hpp"
+#include "NetworkDesign.hpp"
 #include "Slider.hpp"
 
 #include <cmath>
@@ -16,22 +17,24 @@ constexpr char		  DATA_FOLDER[] = "traindata_free";
 constexpr char		  MODEL_FILE[] = "FreeCNN.json";
 constexpr char		  CLASSES_FILE[] = "FreeCNN.classes.json";
 constexpr std::size_t NONE = static_cast<std::size_t>(-1);
-constexpr std::size_t KERNEL_SIZE = 5;
 
 const std::vector<std::size_t> INPUT_SIZES = {64, 96, 128};
-const std::vector<float> LEARN_RATES = {0.001f, 0.003f, 0.01f, 0.03f, 0.1f};
 
 struct Settings {
 	std::size_t inputIndex = 0; // 64x64
 	float		perClass = 300.0f;
-	float		filters = 8.0f;
-	float		hidden = 64.0f;
-	std::size_t rateIndex = 2; // 0.01
 	float		epochs = 3.0f;
 };
 
+CNNDesign photoDesign() {
+	CNNDesign design;
+	design.neurons = 64.0f;
+	return design;
+}
+
 struct FreeState {
 	Settings				 settings;
+	CNNDesign				 design = photoDesign();
 	ImageDataset			 data;
 	bool					 scanned = false;
 	ConvNeuralNetwork		 cnn;
@@ -92,23 +95,21 @@ void measureSpeed() {
 	state.msPerImage = (GetTime() - start) * 1000.0 / steps;
 }
 
-void buildNetwork(Machine &machine) {
-	const Settings &s = state.settings;
+bool buildNetwork(Machine &machine) {
+	const CNNDesign &d = state.design;
+	if (d.pooledSide(inputSize()) == 0) {
+		notify(machine, d.describe(inputSize(), state.data.classes().size()),
+			   true);
+		return false;
+	}
 	state.classes = state.data.classes();
-	state.cnn = ConvNeuralNetwork(
-		inputSize(), inputSize(), static_cast<std::size_t>(s.filters), 1,
-		KERNEL_SIZE, static_cast<std::size_t>(s.hidden), state.classes.size(),
-		1);
-	state.cnn.getClassifier().setLearnRate(LEARN_RATES[s.rateIndex]);
-	state.cnn.setConvLearnRate(LEARN_RATES[s.rateIndex] / 10.0f);
+	state.cnn = d.build(inputSize(), state.classes.size());
 	state.hasNetwork = true;
 	state.epochAccuracy.clear();
 	measureSpeed();
-	notify(machine,
-		   TextFormat("New network: %zux%zu input, %d filters, %d "
-					  "neurons, %zu classes",
-					  inputSize(), inputSize(), static_cast<int>(s.filters),
-					  static_cast<int>(s.hidden), state.classes.size()));
+	notify(machine, TextFormat("New network: %zux%zu input, %zu classes",
+							   inputSize(), inputSize(), state.classes.size()));
+	return true;
 }
 
 void startLoading() {
@@ -271,7 +272,7 @@ bool trainEpochs(int epochs) {
 void train(Machine &machine) {
 	if (!state.data.isLoaded() || state.data.empty())
 		return notify(machine, "Load a dataset first", true);
-	if (!networkMatchesData()) buildNetwork(machine);
+	if (!networkMatchesData() && !buildNetwork(machine)) return;
 	const int  epochs = static_cast<int>(state.settings.epochs);
 	const bool finished = trainEpochs(epochs);
 	if (state.photoPath.size())
@@ -305,6 +306,7 @@ void loadModel(Machine &machine) {
 		nlohmann::json	  json;
 		std::ifstream(CLASSES_FILE) >> json;
 		state.cnn = std::move(cnn);
+		state.design = CNNDesign::of(state.cnn);
 		state.classes = json.at("classes").get<std::vector<std::string>>();
 		state.hasNetwork = true;
 		state.epochAccuracy.clear();
@@ -334,12 +336,6 @@ std::vector<std::string> inputNames() {
 	return names;
 }
 
-std::vector<std::string> rateNames() {
-	std::vector<std::string> names;
-	for (float rate : LEARN_RATES) names.push_back(TextFormat("%g", rate));
-	return names;
-}
-
 std::string datasetText() {
 	const ImageDataset &data = state.data;
 	if (!state.scanned)
@@ -365,12 +361,17 @@ std::string datasetText() {
 std::string networkText() {
 	if (!state.hasNetwork)
 		return "No network yet: it is built when photos load";
-	return TextFormat("Network: %zux%zu input, %zu filters, %zu neurons, %zu "
-					  "classes",
-					  state.cnn.getInputWidth(), state.cnn.getInputWidth(),
-					  state.cnn.getNumFilters(),
-					  state.cnn.getClassifier().getNumberOfHiddenNodes(),
-					  state.classes.size());
+	const ConvNeuralNetwork &cnn = state.cnn;
+	const NeuralNetwork		&fc = cnn.getClassifier();
+	return TextFormat(
+		"Network: %zux%zu input, %zu conv x %zu filters of %zux%zu (%s), %zu "
+		"x %zu neurons (%s), %s output, %zu classes",
+		cnn.getInputWidth(), cnn.getInputWidth(), cnn.getNumConvLayers(),
+		cnn.getNumFilters(), cnn.getKernelSize(), cnn.getKernelSize(),
+		cnn.getConvActivationName().c_str(), fc.getHiddenLayerLength(),
+		fc.getNumberOfHiddenNodes(), fc.getHiddenActivationName().c_str(),
+		fc.isSoftmax() ? "Softmax" : fc.getOutputActivationName().c_str(),
+		state.classes.size());
 }
 
 std::string estimateText() {
@@ -404,10 +405,59 @@ FlexBox &helpPanel() {
 			 "clearly above 50% means it learned something. If training "
 			 "accuracy keeps rising while the unseen one drops, it is "
 			 "memorising: use more photos or fewer epochs.",
-			 "Drop any image file on the window to ask the network about it."});
+			 "Drop any image file on the window to ask the network about it.",
+			 "Design network (N) changes every part of the CNN: conv layers, "
+			 "filters, kernel size, the classifier, the activation functions "
+			 "and both learning rates."});
 		built = true;
 	}
 	return panel;
+}
+
+std::size_t outputCount() {
+	return state.data.isLoaded()
+			   ? state.data.classes().size()
+			   : std::max<std::size_t>(2, state.classes.size());
+}
+
+std::string designSummary() {
+	const CNNDesign &d = state.design;
+	std::string		 text = d.describe(inputSize(), outputCount());
+	if (d.pooledSide(inputSize()) == 0) return text;
+	const bool inUse = state.hasNetwork &&
+					   state.cnn.getInputWidth() == inputSize() &&
+					   d.sameShape(CNNDesign::of(state.cnn));
+	return text + (inUse ? " This is the network in use."
+						 : " Press Build to use this design.");
+}
+
+void buildDesign(Machine &machine) {
+	if (!state.data.isLoaded() || state.data.empty())
+		return notify(machine, "Load photos first", true);
+	if (!buildNetwork(machine)) return;
+	if (state.photoPath.size())
+		showPhoto(state.photoPath, state.photoLabel, machine);
+}
+
+FlexBox &designPanel(Machine &machine) {
+	static FlexBox panel("Network design", raylib::Vector2(),
+						 FlexBox::Direction::Column, 8.0f, 6.0f);
+	static bool	   built = false;
+	if (built) return panel;
+	fillDesignPanel(panel, state.design,
+					{[] { return designSummary(); },
+					 [&machine] { buildDesign(machine); },
+					 [] {
+						 if (state.hasNetwork)
+							 state.design.applyRates(state.cnn);
+					 }});
+	built = true;
+	return panel;
+}
+
+void openDesign(Machine &machine) {
+	if (state.hasNetwork) state.design = CNNDesign::of(state.cnn);
+	designPanel(machine).setVisible(true);
 }
 
 FlexBox &dataPanel(Machine &machine) {
@@ -440,35 +490,10 @@ FlexBox &dataPanel(Machine &machine) {
 			notify(machine, "Reloading photos at the new size");
 		},
 		raylib::Vector2(width, 44));
-	panel.add<Slider>(
-		"Filters", 2.0f, 16.0f, 1.0f, [] { return state.settings.filters; },
-		[](float value) { state.settings.filters = value; },
-		raylib::Vector2(width, 36));
-	panel.add<Slider>(
-		"Hidden neurons", 16.0f, 256.0f, 16.0f,
-		[] { return state.settings.hidden; },
-		[](float value) { state.settings.hidden = value; },
-		raylib::Vector2(width, 36));
-	panel.add<Dropdown>(
-		"Learning rate", rateNames(), [] { return state.settings.rateIndex; },
-		[](std::size_t index) {
-			state.settings.rateIndex = index;
-			if (!state.hasNetwork) return;
-			state.cnn.getClassifier().setLearnRate(LEARN_RATES[index]);
-			state.cnn.setConvLearnRate(LEARN_RATES[index] / 10.0f);
-		},
-		raylib::Vector2(width, 44));
 	panel.add<Button>(
-		"New network (forgets training)",
-		[&machine] {
-			if (!state.data.isLoaded() || state.data.empty())
-				return notify(machine, "Load photos first", true);
-			buildNetwork(machine);
-			if (state.photoPath.size())
-				showPhoto(state.photoPath, state.photoLabel, machine);
-		},
+		"Design network (N)", [&machine] { openDesign(machine); },
 		raylib::Vector2(width, 26));
-	panel.add<Label>([] { return networkText(); }, width, 2);
+	panel.add<Label>([] { return networkText(); }, width, 4);
 	panel.layout();
 	built = true;
 	return panel;
@@ -661,6 +686,8 @@ int handleFreeTrainingState(Machine &machine) {
 	FlexBox			  &data = dataPanel(machine);
 	FlexBox			  &trainBox = trainPanel(machine);
 	FlexBox			  &help = helpPanel();
+	FlexBox			  &designer = designPanel(machine);
+	static PanelAnchor designAnchor;
 	static PanelAnchor dataAnchor;
 	static PanelAnchor trainAnchor;
 	static PanelAnchor helpAnchor;
@@ -672,14 +699,20 @@ int handleFreeTrainingState(Machine &machine) {
 	helpAnchor.apply(help, [](raylib::Vector2 size) {
 		return raylib::Vector2((GetScreenWidth() - size.x) / 2.0f, 80.0f);
 	});
+	designAnchor.apply(designer, [](raylib::Vector2 size) {
+		return raylib::Vector2((GetScreenWidth() - size.x) / 2.0f,
+							   (GetScreenHeight() - size.y) / 2.0f);
+	});
 	Button				 &back = backButton(machine);
 	const raylib::Vector2 mouse = GetMousePosition();
 	back.update(mouse, machine.focus);
+	designer.update(mouse, machine.focus);
 	help.update(mouse, machine.focus);
 	data.update(mouse, machine.focus);
 	trainBox.update(mouse, machine.focus);
 	handleDroppedFile(machine);
 	if (!isTyping(machine) && IsKeyPressed(KEY_T)) train(machine);
+	if (!isTyping(machine) && IsKeyPressed(KEY_N)) openDesign(machine);
 
 	BeginDrawing();
 	ClearBackground(RAYWHITE);
@@ -693,8 +726,10 @@ int handleFreeTrainingState(Machine &machine) {
 	data.draw();
 	trainBox.draw();
 	help.draw();
+	designer.draw();
 	back.draw();
 	data.drawOverlay();
+	designer.drawOverlay();
 	drawNotice(machine);
 	DrawFPS(drawFpsPos.x, drawFpsPos.y);
 	EndDrawing();
