@@ -64,6 +64,42 @@ void fillHelpPanel(FlexBox &panel, const std::vector<std::string> &paragraphs) {
 		raylib::Vector2(width, 28));
 }
 
+const std::vector<float> &learnRates() {
+	static const std::vector<float> rates = {
+		0.000001f, 0.00001f, 0.0001f, 0.001f, 0.01f, 0.1f, 1.0f};
+	return (rates);
+}
+
+std::vector<std::string> learnRateNames() {
+	std::vector<std::string> names;
+	for (float rate : learnRates()) names.push_back(TextFormat("%g", rate));
+	return (names);
+}
+
+// Closest offered rate on a log scale.
+std::size_t learnRateIndex(float rate) {
+	const float current = std::log10(rate);
+	std::size_t best = 0;
+	for (std::size_t i = 1; i < learnRates().size(); i++)
+		if (std::abs(std::log10(learnRates()[i]) - current) <
+			std::abs(std::log10(learnRates()[best]) - current))
+			best = i;
+	return (best);
+}
+
+std::vector<std::string> activationNames() {
+	std::vector<std::string> names;
+	for (const Activation &activation : activations())
+		names.push_back(activation.name);
+	return (names);
+}
+
+std::size_t activationIndex(const std::string &name) {
+	for (std::size_t i = 0; i < activations().size(); i++)
+		if (name == activations()[i].name) return (i);
+	return (0);
+}
+
 // Label every point as above (1) or below (-1) the target line.
 void updateDesired(Machine &machine) {
 	for (size_t i = 0; i < machine.points.size(); i++) {
