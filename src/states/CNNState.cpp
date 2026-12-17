@@ -3,6 +3,7 @@
 #include "FlexBox.hpp"
 #include "Label.hpp"
 #include "Machine.hpp"
+#include "NetworkDesign.hpp"
 #include "Slider.hpp"
 
 // Canvas configuration
@@ -801,114 +802,27 @@ static void trainOnDataset(Machine &machine) {
 }
 
 constexpr std::size_t DIGITS = 10;
+constexpr std::size_t SIDE = CanvasConfig::GRID_SIZE;
 
-// Shape chosen in the design panel; applied by Build.
-struct Design {
-	float		convLayers = 1.0f;
-	float		filters = 8.0f;
-	float		kernel = 5.0f;
-	std::size_t convActivation = 0;
-	float		hiddenLayers = 1.0f;
-	float		neurons = 128.0f;
-	std::size_t hiddenActivation = 0;
-	std::size_t output = 0; // 0 = Softmax, i + 1 = activations()[i]
-};
-
-static Design design;
-
-static std::size_t side() {
-	return (CanvasConfig::GRID_SIZE);
-}
-
-static std::size_t whole(float value) {
-	return (static_cast<std::size_t>(value));
-}
-
-static std::vector<std::string> outputNames() {
-	std::vector<std::string> names = {"Softmax"};
-	for (const std::string &name : activationNames()) names.push_back(name);
-	return (names);
-}
-
-static Design designOf(const ConvNeuralNetwork &cnn) {
-	const NeuralNetwork &fc = cnn.getClassifier();
-	return (Design{static_cast<float>(cnn.getNumConvLayers()),
-				   static_cast<float>(cnn.getNumFilters()),
-				   static_cast<float>(cnn.getKernelSize()),
-				   activationIndex(cnn.getConvActivationName()),
-				   static_cast<float>(fc.getHiddenLayerLength()),
-				   static_cast<float>(fc.getNumberOfHiddenNodes()),
-				   activationIndex(fc.getHiddenActivationName()),
-				   fc.isSoftmax()
-					   ? 0
-					   : activationIndex(fc.getOutputActivationName()) + 1});
-}
-
-static bool sameDesign(const Design &a, const Design &b) {
-	return (a.convLayers == b.convLayers && a.filters == b.filters &&
-			a.kernel == b.kernel && a.convActivation == b.convActivation &&
-			a.hiddenLayers == b.hiddenLayers && a.neurons == b.neurons &&
-			a.hiddenActivation == b.hiddenActivation && a.output == b.output);
-}
-
-static std::size_t pooledSide(const Design &d) {
-	return (ConvNeuralNetwork::pooledSide(side(), whole(d.convLayers),
-										  whole(d.kernel)));
-}
-
-static std::size_t weightCount(const Design &d) {
-	const std::size_t k = whole(d.kernel) * whole(d.kernel);
-	const std::size_t f = whole(d.filters);
-	const std::size_t n = whole(d.neurons);
-	const std::size_t flat = pooledSide(d) * pooledSide(d) * f;
-	std::size_t		  count =
-		(k + 1) * f + (whole(d.convLayers) - 1) * (k * f + 1) * f;
-	count += (flat + 1) * n + (whole(d.hiddenLayers) - 1) * (n + 1) * n;
-	return (count + (n + 1) * DIGITS);
-}
+static CNNDesign design;
 
 static std::string designSummary(const Machine &machine) {
-	const std::size_t pooled = pooledSide(design);
-	if (pooled == 0)
-		return (TextFormat("Too deep for %zux%zu drawings: use fewer conv "
-						   "layers or a smaller kernel.",
-						   side(), side()));
-	const std::size_t conv =
-		side() - whole(design.convLayers) * (whole(design.kernel) - 1);
-	return (std::string(TextFormat(
-				"%zux%zu -> %d maps of %zux%zu -> pool %zux%zu -> %zu values "
-				"-> %d x %d neurons -> 10. %zu weights. ",
-				side(), side(), static_cast<int>(design.filters), conv, conv,
-				pooled, pooled, pooled * pooled * whole(design.filters),
-				static_cast<int>(design.hiddenLayers),
-				static_cast<int>(design.neurons), weightCount(design))) +
-			(sameDesign(design, designOf(machine.CNN))
-				 ? "This is the network in use."
-				 : "Press Build to use this design."));
+	std::string text = design.describe(SIDE, DIGITS);
+	if (design.pooledSide(SIDE) == 0) return (text);
+	return (text + (design.sameShape(CNNDesign::of(machine.CNN))
+						? " This is the network in use."
+						: " Press Build to use this design."));
 }
 
-static bool makeNetwork(Machine &machine, const Design &d) {
-	if (pooledSide(d) == 0) return (false);
-	const NeuralNetwork &old = machine.CNN.getClassifier();
-	ConvNeuralNetwork cnn(side(), side(), whole(d.filters), whole(d.convLayers),
-						  whole(d.kernel), whole(d.neurons), DIGITS,
-						  whole(d.hiddenLayers));
-	cnn.setConvLearnRate(machine.CNN.getConvLearnRate());
-	cnn.setConvActivation(activations()[d.convActivation].name);
-	NeuralNetwork &fc = cnn.getClassifier();
-	fc.setLearnRate(old.getLearnRate());
-	fc.setHiddenLayerActivation(activations()[d.hiddenActivation].name);
-	if (d.output > 0) {
-		fc.enableSoftmax(false);
-		fc.setOutputLayerActivation(activations()[d.output - 1].name);
-	}
-	machine.CNN = std::move(cnn);
+static bool makeNetwork(Machine &machine, const CNNDesign &d) {
+	if (d.pooledSide(SIDE) == 0) return (false);
+	machine.CNN = d.build(SIDE, DIGITS);
 	predict(machine);
 	return (true);
 }
 
 static void resetModel(Machine &machine) {
-	makeNetwork(machine, designOf(machine.CNN));
+	makeNetwork(machine, CNNDesign::of(machine.CNN));
 	notify(machine, "Model reset: it has forgotten everything");
 }
 
@@ -935,7 +849,7 @@ static void loadModel(Machine &machine) {
 					  true);
 	try {
 		machine.CNN = ConvNeuralNetwork::deserialize(MODEL_FILE);
-		design = designOf(machine.CNN);
+		design = CNNDesign::of(machine.CNN);
 		predict(machine);
 		notify(machine, TextFormat("Model loaded from %s", MODEL_FILE));
 	} catch (const std::exception &error) {
@@ -978,86 +892,20 @@ static FlexBox &helpPanel() {
 }
 
 static FlexBox &designPanel(Machine &machine) {
-	constexpr float			  column = 220.0f;
-	constexpr float			  gap = 6.0f;
-	constexpr float			  width = column * 2 + 16.0f;
-	constexpr raylib::Vector2 slider(column, 36.0f);
-	constexpr raylib::Vector2 choice(column, 44.0f);
-	static FlexBox			  panel("Network design", raylib::Vector2(),
-									FlexBox::Direction::Column, 8.0f, gap);
-	static bool				  built = false;
+	static FlexBox panel("Network design", raylib::Vector2(),
+						 FlexBox::Direction::Column, 8.0f, 6.0f);
+	static bool	   built = false;
 	if (built) return (panel);
-	FlexBox &columns = panel.add<FlexBox>("", raylib::Vector2(),
-										  FlexBox::Direction::Row, 0.0f, 16.0f);
-	FlexBox &conv = columns.add<FlexBox>("", raylib::Vector2(),
-										 FlexBox::Direction::Column, 0.0f, gap);
-	conv.add<Label>("Convolution (finds strokes)", column);
-	conv.add<Slider>(
-		"Conv layers", 1.0f, 4.0f, 1.0f, [] { return design.convLayers; },
-		[](float value) { design.convLayers = value; }, slider);
-	conv.add<Slider>(
-		"Filters per layer", 1.0f, 32.0f, 1.0f, [] { return design.filters; },
-		[](float value) { design.filters = value; }, slider);
-	conv.add<Slider>(
-		"Kernel size", 2.0f, 9.0f, 1.0f, [] { return design.kernel; },
-		[](float value) { design.kernel = value; }, slider);
-	conv.add<Dropdown>(
-		"Conv activation", activationNames(),
-		[] { return design.convActivation; },
-		[](std::size_t index) { design.convActivation = index; }, choice);
-	conv.add<Dropdown>(
-		"Conv learning rate", learnRateNames(),
-		[&machine] { return learnRateIndex(machine.CNN.getConvLearnRate()); },
-		[&machine](std::size_t index) {
-			machine.CNN.setConvLearnRate(learnRates()[index]);
-		},
-		choice);
-	conv.layout();
-	FlexBox &fc = columns.add<FlexBox>("", raylib::Vector2(),
-									   FlexBox::Direction::Column, 0.0f, gap);
-	fc.add<Label>("Classifier (decides the digit)", column);
-	fc.add<Slider>(
-		"Hidden layers", 1.0f, 4.0f, 1.0f, [] { return design.hiddenLayers; },
-		[](float value) { design.hiddenLayers = value; }, slider);
-	fc.add<Slider>(
-		"Neurons per layer", 8.0f, 512.0f, 8.0f, [] { return design.neurons; },
-		[](float value) { design.neurons = value; }, slider);
-	fc.add<Dropdown>(
-		"Hidden activation", activationNames(),
-		[] { return design.hiddenActivation; },
-		[](std::size_t index) { design.hiddenActivation = index; }, choice);
-	fc.add<Dropdown>(
-		"Output", outputNames(), [] { return design.output; },
-		[](std::size_t index) { design.output = index; }, choice);
-	fc.add<Dropdown>(
-		"Classifier learning rate", learnRateNames(),
-		[&machine] {
-			return learnRateIndex(machine.CNN.getClassifier().getLearnRate());
-		},
-		[&machine](std::size_t index) {
-			machine.CNN.getClassifier().setLearnRate(learnRates()[index]);
-		},
-		choice);
-	fc.layout();
-	columns.layout();
-	panel.add<Label>([&machine] { return designSummary(machine); }, width, 3);
-	panel.add<Label>("Learning rates change right away. Everything else needs "
-					 "Build, which starts from random weights.",
-					 width, raylib::Color(GRAY));
-	FlexBox &actions = panel.add<FlexBox>("", raylib::Vector2(),
-										  FlexBox::Direction::Row, 0.0f, gap);
-	const raylib::Vector2 half((width - gap) / 2.0f, 26.0f);
-	actions.add<Button>("Build", [&machine] { buildDesign(machine); }, half);
-	actions.add<Button>("Close", [] { panel.setVisible(false); }, half);
-	actions.layout();
-	panel.layout();
-	panel.setVisible(false);
+	fillDesignPanel(panel, design,
+					{[&machine] { return designSummary(machine); },
+					 [&machine] { buildDesign(machine); },
+					 [&machine] { design.applyRates(machine.CNN); }});
 	built = true;
 	return (panel);
 }
 
 static void openDesign(Machine &machine) {
-	design = designOf(machine.CNN);
+	design = CNNDesign::of(machine.CNN);
 	designPanel(machine).setVisible(true);
 }
 
